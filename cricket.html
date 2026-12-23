@@ -14,125 +14,39 @@
 
 *{box-sizing:border-box}
 
-body{
+body{margin:0;font-family:Arial,sans-serif;background:#101014;color:white}
 
- margin:0;
+header{background:#191919;padding:20px;text-align:center;border-bottom:3px solid #d71920}
 
- font-family:Arial,sans-serif;
+header h1{color:#f5c542;margin:5px}
 
- background:#11111c;
+nav{display:flex;flex-wrap:wrap;justify-content:center;background:#252525;gap:8px;padding:12px}
 
- color:white;
+nav a{color:white;text-decoration:none;padding:10px;font-size:14px}
 
-}
+nav a:hover{background:#d71920;border-radius:5px}
 
-header{
+.hero{text-align:center;padding:65px 15px;background:linear-gradient(120deg,#171717,#651014)}
 
- background:#191827;
+.hero h2{font-size:35px;color:#f5c542}
 
- padding:20px;
+section{padding:35px 18px;max-width:1000px;margin:auto}
 
- text-align:center;
+h2{color:#f5c542}
 
- border-bottom:3px solid #ed2945;
+.card{background:#202027;padding:20px;border-radius:10px;margin:12px 0}
 
-}
+table{width:100%;border-collapse:collapse;background:#202027}
 
-header h1{color:#ffd34e;margin:0}
+th,td{padding:12px;border:1px solid #444;text-align:center}
 
-header p{margin:8px 0 0}
+th{background:#9e151b}
 
-nav{
+input,button{padding:11px;margin:5px;border-radius:5px;border:0}
 
- background:#252238;
+button{background:#d71920;color:white;cursor:pointer}
 
- padding:14px;
-
- text-align:center;
-
- position:sticky;
-
- top:0;
-
-}
-
-nav a{
-
- color:white;
-
- text-decoration:none;
-
- margin:8px;
-
- font-weight:bold;
-
- display:inline-block;
-
-}
-
-nav a:hover{color:#ffd34e}
-
-.hero{
-
- text-align:center;
-
- padding:55px 15px;
-
- background:linear-gradient(135deg,#8c153b,#27203e);
-
-}
-
-.hero h2{font-size:38px;color:#ffd34e}
-
-.container{max-width:1000px;margin:auto;padding:25px 15px}
-
-.card{
-
- background:#252238;
-
- border:1px solid #51466a;
-
- border-radius:12px;
-
- padding:22px;
-
- margin:18px 0;
-
-}
-
-h2,h3{color:#ffd34e}
-
-table{width:100%;border-collapse:collapse}
-
-th,td{padding:12px;border:1px solid #51466a;text-align:left}
-
-th{background:#8c153b}
-
-input,button{
-
- padding:12px;
-
- border-radius:6px;
-
- border:0;
-
- margin:5px 0;
-
-}
-
-button{background:#ed2945;color:white;font-weight:bold;cursor:pointer}
-
-footer{
-
- text-align:center;
-
- padding:25px;
-
- background:#080811;
-
- color:#ffd34e;
-
-}
+footer{text-align:center;background:#191919;padding:20px;color:#bbb}
 
 </style>
 
@@ -144,13 +58,15 @@ footer{
 
 <h1>HAMILTON BENGAL WARRIORS</h1>
 
-<p>CRICKET • FOOTBALL • BADMINTON</p>
+<p>🏏 CRICKET CLUB | HAMILTON, NEW ZEALAND</p>
 
 </header>
 
 <nav>
 
-<a href="index.html">Home</a>
+<a href="index.html">Main Home</a>
+
+<a href="#home">Home</a>
 
 <a href="#location">Location</a>
 
@@ -168,119 +84,113 @@ footer{
 
 </nav>
 
-<section class="hero">
+<div class="hero" id="home">
 
-<h2>🏏 CRICKET</h2>
+<h2>CRICKET</h2>
 
-<p>United by Sport. Stronger Together.</p>
+<p>One Team • One Dream • One Community</p>
 
-<p>Hamilton Bengal Warriors Cricket Section</p>
+<p>Welcome to Hamilton Bengal Warriors Cricket</p>
+
+</div>
+
+<section id="location">
+
+<h2>📍 Location</h2>
+
+<div class="card">
+
+<p>Hamilton, Waikato, New Zealand</p>
+
+<p>Match venue details will be updated here.</p>
+
+</div>
 
 </section>
 
-<div class="container">
-
-<section id="location" class="card">
-
-<h2>📍 Cricket Location</h2>
-
-<p>Hamilton, New Zealand</p>
-
-<p>Match venues will be announced here.</p>
-
-</section>
-
-<section id="squad" class="card">
+<section id="squad">
 
 <h2>👥 Team Squad</h2>
 
-<p>Our cricket players and team members.</p>
+<div class="card">
 
-<table>
+<p>Player names and profiles will be published here.</p>
 
-<tr><th>No.</th><th>Player Name</th><th>Role</th></tr>
+<p>Official squad coming soon.</p>
 
-<tr><td>1</td><td>To be announced</td><td>Player</td></tr>
-
-</table>
+</div>
 
 </section>
 
-<section id="fixtures" class="card">
+<section id="fixtures">
 
 <h2>📅 Fixtures</h2>
 
-<p>Upcoming cricket matches will be listed here.</p>
+<div class="card">
 
-<table>
+<p>Upcoming match schedules will appear here.</p>
 
-<tr><th>Date</th><th>Match</th><th>Venue</th></tr>
-
-<tr><td>To be announced</td><td>Team A vs Team B</td><td>Hamilton</td></tr>
-
-</table>
+</div>
 
 </section>
 
-<section id="table" class="card">
+<section id="table">
 
 <h2>🏆 Points Table</h2>
 
 <table>
 
-<tr><th>Team</th><th>Played</th><th>Won</th><th>Lost</th><th>Points</th></tr>
+<tr><th>Team</th><th>Played</th><th>Won</th><th>Points</th></tr>
 
-<tr><td>To be announced</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
+<tr><td>Hamilton Bengal Warriors</td><td>0</td><td>0</td><td>0</td></tr>
 
 </table>
 
 </section>
 
-<section id="results" class="card">
+<section id="results">
 
 <h2>📊 Match Results</h2>
 
-<p>Match results will be updated here.</p>
+<div class="card">
 
-</section>
-
-<section id="rules" class="card">
-
-<h2>📋 Cricket Rules</h2>
-
-<ul>
-
-<li>All players must follow the tournament rules.</li>
-
-<li>Respect teammates, opponents and officials.</li>
-
-<li>Umpire decisions must be respected.</li>
-
-<li>Match format and playing conditions will be announced before each tournament.</li>
-
-</ul>
-
-</section>
-
-<section id="admin" class="card">
-
-<h2>🔐 Admin</h2>
-
-<p>Central Admin Dashboard is under development.</p>
-
-<p>Team, fixtures, scores and results management will be added here.</p>
-
-</section>
+<p>Match results and scorecards will appear here.</p>
 
 </div>
 
+</section>
+
+<section id="rules">
+
+<h2>📋 Cricket Rules</h2>
+
+<div class="card">
+
+<p>Tournament rules and playing conditions will be published here.</p>
+
+</div>
+
+</section>
+
+<section id="admin">
+
+<h2>🔐 Admin</h2>
+
+<div class="card">
+
+<p>Central Admin Dashboard will manage Cricket, Football and Badminton.</p>
+
+<p>Secure admin login and database connection will be configured in a later step.</p>
+
+</div>
+
+</section>
+
 <footer>
 
-<strong>HAMILTON BENGAL WARRIORS</strong>
-
-<p>ONE TEAM • THREE SPORTS • ONE COMMUNITY</p>
-
 <p>© 2026 Hamilton Bengal Warriors</p>
+
+<p>UNITED BY SPORT</p>
 
 </footer>
 
