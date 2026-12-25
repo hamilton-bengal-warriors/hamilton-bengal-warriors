@@ -427,16 +427,18 @@ async function showSection(){
 
             <p><b>Status:</b> ${escapeHTML(row.status || "pending")}</p>
 
-            <button data-registration-action="approved"
-              data-registration-id="${escapeHTML(row.id)}">
-              Approve
-            </button>
+            ${String(row.status || "pending").toLowerCase() === "pending" ? `
+  <button data-registration-action="approved"
+    data-registration-id="${escapeHTML(row.id)}">
+    Approve
+  </button>
 
-            <button data-registration-action="rejected"
-              data-registration-id="${escapeHTML(row.id)}"
-              style="background:#555;margin-left:8px">
-              Reject
-            </button>
+  <button data-registration-action="rejected"
+    data-registration-id="${escapeHTML(row.id)}"
+    style="background:#555;margin-left:8px">
+    Reject
+  </button>
+` : ""}
           </div>
         `;
       }).join("");
