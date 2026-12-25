@@ -418,7 +418,7 @@ async function showSection(){
                   ${imageURL(player.photo) ? `
                     <img src="${imageURL(player.photo)}"
                       alt="Player"
-                      style="width:85px;height:85px;object-fit:cover;border-radius:8px">
+                      style="width:120px;height:150px;object-fit:contain;border-radius:8px;background:#fff">
                   ` : ""}
                   <p>${escapeHTML(player.name || "Unnamed Player")}</p>
                 </div>
