@@ -8,27 +8,57 @@
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-<title>Warriors Admin Dashboard</title>
+<title>Central Admin | Hamilton Bengal Warriors</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <style>
 
 *{box-sizing:border-box}
 
-body{margin:0;background:#111;color:white;font-family:Arial,sans-serif}
+body{margin:0;background:#101014;color:white;font-family:Arial,sans-serif}
 
-header{background:#1b1b1b;padding:22px;text-align:center;border-bottom:3px solid #e50925}
+header{background:#191919;border-bottom:3px solid #d71920;padding:20px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap}
 
-h1{color:#ff263f;margin:0}
+h1{color:#f5c542;margin:0;font-size:25px}
 
-main{max-width:1100px;margin:30px auto;padding:15px}
+main{max-width:1200px;margin:25px auto;padding:15px}
 
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:18px}
+button,select{padding:12px;border:0;border-radius:7px;cursor:pointer;font-weight:bold}
 
-.card{background:#242424;padding:25px;border:1px solid #444;border-radius:12px}
+button{background:#d71920;color:white}
 
-.card h2{color:#ffc629}
+select{background:#292932;color:white}
 
-a{display:inline-block;background:#e50925;color:white;padding:10px 15px;border-radius:6px;text-decoration:none}
+.layout{display:grid;grid-template-columns:230px 1fr;gap:18px}
+
+nav,.panel,.stat{background:#202027;border:1px solid #444;border-radius:12px}
+
+nav{padding:12px;display:grid;gap:8px;height:max-content}
+
+nav button{text-align:left;background:#303039}
+
+nav button.active{background:#a91520}
+
+.panel{padding:20px;min-height:300px;min-width:0}
+
+h2{color:#f5c542}
+
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin:20px 0}
+
+.stat{padding:16px}
+
+.stat strong{display:block;color:#f5c542;font-size:27px;margin-top:8px}
+
+.record{background:#303039;padding:13px;border-radius:8px;margin:10px 0;overflow-wrap:anywhere}
+
+.record b{color:#f5c542}
+
+.notice{background:#3a3020;padding:13px;border-radius:8px;color:#ffe29a}
+
+.muted{color:#bbb;line-height:1.6}
+
+@media(max-width:700px){.layout{grid-template-columns:1fr}nav{grid-template-columns:repeat(2,1fr)}}
 
 </style>
 
@@ -38,9 +68,15 @@ a{display:inline-block;background:#e50925;color:white;padding:10px 15px;border-r
 
 <header>
 
+<div>
+
 <h1>HAMILTON BENGAL WARRIORS</h1>
 
-<p>Central Admin Dashboard</p>
+<p>Central Admin Management System</p>
+
+</div>
+
+<button id="logout">Log Out</button>
 
 </header>
 
@@ -48,19 +84,357 @@ a{display:inline-block;background:#e50925;color:white;padding:10px 15px;border-r
 
 <h2>Welcome, Admin</h2>
 
-<p>Manage all three sports from one place.</p>
+<p class="muted">Manage Cricket, Football and Badminton from one place.</p>
 
-<div class="cards">
+<label>Choose Sport: </label>
 
-<div class="card"><h2>🏏 Cricket</h2><p>Manage cricket activities.</p><a href="cricket.html">Open Cricket</a></div>
+<select id="sport">
 
-<div class="card"><h2>⚽ Football</h2><p>Manage football activities.</p><a href="football.html">Open Football</a></div>
+<option value="all">All Sports</option>
 
-<div class="card"><h2>🏸 Badminton</h2><p>Manage badminton activities.</p><a href="badminton.html">Open Badminton</a></div>
+<option value="cricket">Cricket</option>
+
+<option value="football">Football</option>
+
+<option value="badminton">Badminton</option>
+
+</select>
+
+<div class="stats">
+
+<div class="stat">Teams<strong id="teamsCount">—</strong></div>
+
+<div class="stat">Players<strong id="playersCount">—</strong></div>
+
+<div class="stat">Tournaments<strong id="tournamentsCount">—</strong></div>
+
+<div class="stat">Fixtures<strong id="fixturesCount">—</strong></div>
+
+<div class="stat">Registrations<strong id="registrationsCount">—</strong></div>
+
+</div>
+
+<div class="layout">
+
+<nav>
+
+<button class="active" data-table="overview">Overview</button>
+
+<button data-table="teams">Team Management</button>
+
+<button data-table="players">Player Management</button>
+
+<button data-table="registrations">Registrations</button>
+
+<button data-table="tournaments">Tournaments</button>
+
+<button data-table="fixtures">Fixtures & Results</button>
+
+<button data-table="rules">Rules</button>
+
+<button data-table="gallery">Gallery</button>
+
+<button data-table="officials">Officials</button>
+
+<button data-table="payments">Payments</button>
+
+<button data-table="announcements">Announcements</button>
+
+</nav>
+
+<section class="panel">
+
+<h2 id="sectionTitle">Overview</h2>
+
+<p id="status" class="muted">Checking admin access...</p>
+
+<div id="sectionBody" class="muted">
+
+Loading dashboard...
+
+</div>
+
+</section>
 
 </div>
 
 </main>
+
+<script>
+
+const SUPABASE_URL="https://zcmittelzvkgheruzuoj.supabase.co";
+
+const SUPABASE_PUBLISHABLE_KEY="sb_publishable_1-FLXWD_2rPjuDb_b2NSrw_jmtO6f9c";
+
+const ADMIN_EMAIL="hamiltonbw2018@gmail.com";
+
+const db=window.supabase.createClient(
+
+SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY
+
+);
+
+let sport="all";
+
+let active="overview";
+
+let cache={};
+
+const titles={
+
+teams:"Team Management",
+
+players:"Player Management",
+
+registrations:"Team Registrations",
+
+tournaments:"Tournament Management",
+
+fixtures:"Fixtures & Results",
+
+rules:"Rules Management",
+
+gallery:"Gallery Management",
+
+officials:"Officials Management",
+
+payments:"Payment Management",
+
+announcements:"Announcements"
+
+};
+
+function escapeHTML(value){
+
+return String(value??"").replace(/[&<>"']/g,c=>({
+
+"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+
+}[c]));
+
+}
+
+async function checkAdmin(){
+
+const {data,error}=await db.auth.getSession();
+
+if(error || !data.session ||
+
+data.session.user.email?.toLowerCase()!==ADMIN_EMAIL.toLowerCase()){
+
+location.replace("admin.html");
+
+return false;
+
+}
+
+document.getElementById("status").textContent=
+
+"Signed in as "+data.session.user.email;
+
+return true;
+
+}
+
+async function getRecords(table){
+
+if(cache[table]) return cache[table];
+
+const {data,error}=await db.from(table).select("*").limit(100);
+
+if(error) throw error;
+
+cache[table]=data||[];
+
+return cache[table];
+
+}
+
+function filterRecords(rows){
+
+if(sport==="all") return rows;
+
+return rows.filter(row=>
+
+!row.sport || String(row.sport).toLowerCase()===sport
+
+);
+
+}
+
+async function updateCounts(){
+
+const items=[
+
+["teams","teamsCount"],
+
+["players","playersCount"],
+
+["tournaments","tournamentsCount"],
+
+["fixtures","fixturesCount"],
+
+["registrations","registrationsCount"]
+
+];
+
+for(const [table,id] of items){
+
+try{
+
+const rows=filterRecords(await getRecords(table));
+
+document.getElementById(id).textContent=rows.length;
+
+}catch(error){
+
+document.getElementById(id).textContent="—";
+
+}
+
+}
+
+}
+
+function showOverview(){
+
+document.getElementById("sectionTitle").textContent="Overview";
+
+document.getElementById("sectionBody").innerHTML=`
+
+<p>One Central Management System for all three sports.</p>
+
+<div class="notice">
+
+Select a management section from the left menu.
+
+Choose All Sports or a specific sport above.
+
+</div>
+
+<p class="muted">
+
+This dashboard is being connected to the shared Supabase database.
+
+</p>`;
+
+}
+
+async function showSection(){
+
+const title=document.getElementById("sectionTitle");
+
+const body=document.getElementById("sectionBody");
+
+if(active==="overview"){
+
+showOverview();
+
+return;
+
+}
+
+title.textContent=titles[active];
+
+body.textContent="Loading records...";
+
+try{
+
+const rows=filterRecords(await getRecords(active));
+
+if(!rows.length){
+
+body.innerHTML='<p class="muted">No records found.</p>';
+
+return;
+
+}
+
+body.innerHTML=rows.map((row,index)=>{
+
+const fields=Object.entries(row).filter(([key,value])=>
+
+value!==null && value!=="" &&
+
+!["id","created_at","updated_at"].includes(key)
+
+);
+
+return `<div class="record">
+
+<b>Record ${index+1}</b>
+
+${fields.map(([key,value])=>
+
+`<p><b>${escapeHTML(key.replaceAll("_"," "))}:</b>
+
+${escapeHTML(typeof value==="object"?JSON.stringify(value):value)}</p>`
+
+).join("")}
+
+</div>`;
+
+}).join("");
+
+}catch(error){
+
+body.innerHTML=
+
+'<div class="notice">Database access error: '+
+
+escapeHTML(error.message)+'</div>';
+
+}
+
+}
+
+document.querySelectorAll("nav button").forEach(button=>{
+
+button.addEventListener("click",async()=>{
+
+document.querySelectorAll("nav button").forEach(b=>b.classList.remove("active"));
+
+button.classList.add("active");
+
+active=button.dataset.table;
+
+await showSection();
+
+});
+
+});
+
+document.getElementById("sport").addEventListener("change",async event=>{
+
+sport=event.target.value;
+
+await updateCounts();
+
+await showSection();
+
+});
+
+document.getElementById("logout").addEventListener("click",async()=>{
+
+await db.auth.signOut();
+
+location.replace("admin.html");
+
+});
+
+(async()=>{
+
+if(await checkAdmin()){
+
+await updateCounts();
+
+showOverview();
+
+}
+
+})();
+
+</script>
 
 </body>
 
