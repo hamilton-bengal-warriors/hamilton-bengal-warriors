@@ -391,8 +391,12 @@ async function showSection(){
           <div class="record">
             <h3>Registration ${index + 1}</h3>
 
-            <p><b>Registration Type:</b>
-              ${escapeHTML(notes.registration_type || notes.registration_type_label || "—")}
+            <p><b>Registration Type:</b></p>
+${escapeHTML(({
+  hbw: "HWB PLAYER REGISTRATION",
+  tournament_team: "TOURNAMENT TEAM REGISTRATION",
+  full_squad: "FULL SQUAD SUBMISSION"
+})[String(notes.registration_type || "").toLowerCase()] || notes.registration_type_label || notes.registration_type || "-")}
             </p>
 
             <p><b>Sport:</b>
