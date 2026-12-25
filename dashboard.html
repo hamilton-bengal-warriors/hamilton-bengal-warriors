@@ -336,72 +336,168 @@ This dashboard is connected to the shared Supabase database.
 
 async function showSection(){
 
-const title=document.getElementById("sectionTitle");
+  const title = document.getElementById("sectionTitle");
+  const body = document.getElementById("sectionBody");
 
-const body=document.getElementById("sectionBody");
+  if(active === "overview"){
+    showOverview();
+    return;
+  }
 
-if(active==="overview"){
+  title.textContent = titles[active];
+  body.textContent = "Loading records...";
 
-showOverview();
+  try {
+    const rows = await getRecords(active);
 
-return;
+    if(active === "registrations"){
 
-}
+      const filtered = rows.filter(row => {
+        if(sport === "all") return true;
 
-title.textContent=titles[active];
+        let notes = {};
+        try {
+          notes = typeof row.notes === "string"
+            ? JSON.parse(row.notes || "{}")
+            : (row.notes || {});
+        } catch(e) {}
 
-body.textContent="Loading records...";
+        return String(notes.sport || row.sport || "")
+          .toLowerCase() === sport;
+      });
 
-try{
+      if(!filtered.length){
+        body.innerHTML = '<p class="muted">No registrations found.</p>';
+        return;
+      }
 
-const rows=filterRecords(await getRecords(active));
+      body.innerHTML = filtered.map((row,index) => {
 
-if(!rows.length){
+        let notes = {};
+        try {
+          notes = typeof row.notes === "string"
+            ? JSON.parse(row.notes || "{}")
+            : (row.notes || {});
+        } catch(e) {}
 
-body.innerHTML='<p class="muted">No records found.</p>';
+        const logo = notes.team_logo;
+        const players = Array.isArray(notes.players) ? notes.players : [];
 
-return;
+        const imageURL = url =>
+          typeof url === "string" && url.startsWith("https://")
+            ? escapeHTML(url) : "";
 
-}
+        return `
+          <div class="record">
+            <h3>Registration ${index + 1}</h3>
 
-body.innerHTML=rows.map((row,index)=>{
+            <p><b>Registration Type:</b>
+              ${escapeHTML(notes.registration_type || notes.registration_type_label || "—")}
+            </p>
 
-const fields=Object.entries(row).filter(([key,value])=>
+            <p><b>Sport:</b>
+              ${escapeHTML(notes.sport || row.sport || "—")}
+            </p>
 
-value!==null &&
+            <p><b>Team Name:</b> ${escapeHTML(row.team_name)}</p>
+            <p><b>Contact Name:</b> ${escapeHTML(row.contact_name)}</p>
+            <p><b>Email:</b> ${escapeHTML(row.email)}</p>
+            <p><b>Phone:</b> ${escapeHTML(row.phone)}</p>
 
-value!=="" &&
+            ${imageURL(logo) ? `
+              <p><b>Team Logo:</b></p>
+              <img src="${imageURL(logo)}" alt="Team Logo"
+                style="width:100px;height:100px;object-fit:contain">
+            ` : ""}
 
-!["id","created_at","updated_at"].includes(key)
+            <h3>Players (${players.length})</h3>
 
-);
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:12px">
+              ${players.map(player => `
+                <div>
+                  ${imageURL(player.photo) ? `
+                    <img src="${imageURL(player.photo)}"
+                      alt="Player"
+                      style="width:85px;height:85px;object-fit:cover;border-radius:8px">
+                  ` : ""}
+                  <p>${escapeHTML(player.name || "Unnamed Player")}</p>
+                </div>
+              `).join("")}
+            </div>
 
-return `<div class="record">
+            <p><b>Status:</b> ${escapeHTML(row.status || "pending")}</p>
 
-<b>Record ${index+1}</b>
+            <button data-registration-action="approved"
+              data-registration-id="${escapeHTML(row.id)}">
+              Approve
+            </button>
 
-${fields.map(([key,value])=>
+            <button data-registration-action="rejected"
+              data-registration-id="${escapeHTML(row.id)}"
+              style="background:#555;margin-left:8px">
+              Reject
+            </button>
+          </div>
+        `;
+      }).join("");
 
-`<p><b>${escapeHTML(key.replaceAll("_"," "))}:</b>
+      body.querySelectorAll("[data-registration-action]").forEach(button => {
+        button.addEventListener("click", async () => {
+          const id = button.dataset.registrationId;
+          const status = button.dataset.registrationAction;
 
-${escapeHTML(typeof value==="object"?JSON.stringify(value):value)}</p>`
+          if(!confirm("Change registration status to " + status + "?")) return;
 
-).join("")}
+          button.disabled = true;
 
-</div>`;
+          const {error} = await db
+            .from("registrations")
+            .update({status: status})
+            .eq("id", id);
 
-}).join("");
+          if(error){
+            alert("Update failed: " + error.message);
+            button.disabled = false;
+            return;
+          }
 
-}catch(error){
+          delete cache.registrations;
+          await showSection();
+          await updateCounts();
+          alert("Registration " + status + " successfully.");
+        });
+      });
 
-body.innerHTML=
+      return;
+    }
 
-'<div class="notice">Database access error: '+
+    const filteredRows = filterRecords(rows);
 
-escapeHTML(error.message)+'</div>';
+    if(!filteredRows.length){
+      body.innerHTML = '<p class="muted">No records found.</p>';
+      return;
+    }
 
-}
+    body.innerHTML = filteredRows.map((row,index) => {
+      const fields = Object.entries(row).filter(([key,value]) =>
+        value !== null && value !== "" &&
+        !["id","created_at","updated_at"].includes(key)
+      );
 
+      return `<div class="record">
+        <b>Record ${index + 1}</b>
+        ${fields.map(([key,value]) =>
+          `<p><b>${escapeHTML(key.replaceAll("_"," "))}:</b>
+          ${escapeHTML(typeof value === "object" ? JSON.stringify(value) : value)}</p>`
+        ).join("")}
+      </div>`;
+    }).join("");
+
+  } catch(error) {
+    body.innerHTML =
+      '<div class="notice">Database access error: ' +
+      escapeHTML(error.message) + '</div>';
+  }
 }
 
 document.querySelectorAll("nav button").forEach(button=>{
