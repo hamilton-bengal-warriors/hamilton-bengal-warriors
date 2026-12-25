@@ -18,7 +18,7 @@
 
 body{margin:0;background:#17121f;color:#fff;font-family:Arial,sans-serif}
 
-header{text-align:center;padding:28px 15px;background:#241a2d;border-bottom:4px solid #d71920}
+header{text-align:center;padding:25px 15px;background:#241a2d;border-bottom:4px solid #d71920}
 
 header h1{color:#ffd700;margin:0 0 8px}
 
@@ -34,9 +34,9 @@ input,select,textarea{width:100%;padding:12px;border:1px solid #777;border-radiu
 
 button{padding:13px;border:0;border-radius:8px;background:#d71920;color:white;font-weight:bold;cursor:pointer}
 
-.submit{width:100%;margin-top:22px;font-size:17px}
+button:disabled{opacity:.5;cursor:not-allowed}
 
-button:disabled{opacity:.6}
+.submit{width:100%;margin-top:22px;font-size:17px}
 
 .player{border:1px solid #76677c;padding:14px;border-radius:8px;margin-top:14px}
 
@@ -44,15 +44,25 @@ button:disabled{opacity:.6}
 
 .note{color:#ddd;font-size:14px;line-height:1.5}
 
-#message{display:none;margin-top:15px;padding:12px;border-radius:7px}
+.selector{margin-bottom:18px}
+
+.section{display:none;margin-top:20px;padding-top:10px;border-top:1px solid #76677c}
+
+#message{display:none;margin-top:15px;padding:12px;border-radius:7px;line-height:1.5}
 
 .success{background:#176b3a}
 
 .error{background:#8c2525}
 
-.selector{margin-bottom:18px}
+.remove{background:#555;margin-top:10px}
 
-@media(max-width:600px){.container{padding:12px}.panel{padding:16px}}
+@media(max-width:600px){
+
+.container{padding:12px}
+
+.panel{padding:16px}
+
+}
 
 </style>
 
@@ -74,7 +84,11 @@ button:disabled{opacity:.6}
 
 <h2>Registration Form</h2>
 
-<p class="note">Select your sport and registration type. Tournament options will automatically match your selected sport. All submissions require admin approval.</p>
+<p class="note">
+
+Select your sport and registration type. Tournament options will match your selected sport. All submissions require admin approval.
+
+</p>
 
 <form id="registrationForm">
 
@@ -126,7 +140,9 @@ button:disabled{opacity:.6}
 
 <input id="sportDisplay" readonly placeholder="Automatically selected">
 
-<div id="playerRegistration" style="display:none">
+<!-- HWB PLAYER REGISTRATION -->
+
+<div id="playerRegistration" class="section">
 
 <h2>HWB Player Details</h2>
 
@@ -148,15 +164,23 @@ button:disabled{opacity:.6}
 
 </div>
 
-<div id="teamRegistration" style="display:none">
+<!-- TOURNAMENT TEAM REGISTRATION -->
 
-<h2>Team Details</h2>
+<div id="teamRegistration" class="section">
+
+<h2>Tournament Team Details</h2>
+
+<p class="note">
+
+Register your team first. After admin approval, submit the Full Squad separately.
+
+</p>
 
 <label>Team Name *</label>
 
 <input id="teamName" maxlength="100">
 
-<label>Captain / Contact Person Name *</label>
+<label>Team Contact Person / Manager Name *</label>
 
 <input id="contactName" maxlength="100">
 
@@ -170,35 +194,71 @@ button:disabled{opacity:.6}
 
 </div>
 
-<div id="squadRegistration" style="display:none">
+<!-- FULL SQUAD SUBMISSION -->
+
+<div id="squadRegistration" class="section">
 
 <h2>Full Squad Submission</h2>
 
-<label>Team Name *</label>
+<label for="registeredTeam">SELECT YOUR APPROVED TEAM *</label>
 
-<input id="squadTeamName" maxlength="100">
+<select id="registeredTeam">
 
-<label>Captain / Contact Person Name *</label>
+<option value="">First select sport and tournament</option>
 
-<input id="squadContactName" maxlength="100">
+</select>
 
-<label>Email Address *</label>
+<p class="note">
 
-<input id="squadEmail" type="email">
+Only teams with an approved Tournament Team Registration will appear here.
 
-<label>Phone Number *</label>
+</p>
 
-<input id="squadPhone" type="tel">
+<h2>Team Manager Details</h2>
+
+<label>Team Manager Name *</label>
+
+<input id="managerName" maxlength="100">
+
+<label>Team Manager Photo *</label>
+
+<input id="managerPhoto" type="file" accept="image/jpeg,image/png,image/webp">
+
+<h2>Team Information</h2>
+
+<label>Team Name</label>
+
+<input id="squadTeamName" readonly>
 
 <label>Team Logo *</label>
 
 <input id="teamLogo" type="file" accept="image/jpeg,image/png,image/webp">
 
-<p class="note" id="playerLimitNote">Choose a sport to see the player limit.</p>
+<p class="note" id="playerLimitNote">
+
+Choose a sport to see the player limit.
+
+</p>
+
+<h2>Player Details</h2>
 
 <div id="players"></div>
 
 <button type="button" id="addPlayerBtn">+ ADD PLAYER</button>
+
+<label for="captainSelect">SELECT TEAM CAPTAIN *</label>
+
+<select id="captainSelect">
+
+<option value="">Add players first</option>
+
+</select>
+
+<p class="note">
+
+Captain must be selected from the submitted players. The captain is included in the player limit, not an extra person. The Team Manager is separate.
+
+</p>
 
 </div>
 
@@ -206,7 +266,11 @@ button:disabled{opacity:.6}
 
 <textarea id="notes" rows="3"></textarea>
 
-<button class="submit" id="submitBtn" type="submit">SUBMIT REGISTRATION</button>
+<button class="submit" id="submitBtn" type="submit">
+
+SUBMIT REGISTRATION
+
+</button>
 
 <div id="message"></div>
 
@@ -220,33 +284,35 @@ button:disabled{opacity:.6}
 
 const SUPABASE_URL = "https://zcmittelzvkgheruzuoj.supabase.co";
 
-// Put your existing Supabase Publishable Key here.
-
-// Never use a secret or service_role key.
-
 const SUPABASE_KEY = "sb_publishable_1-FLXWD_2rPjuDb_b2NSrw_jmtO6f9c";
 
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-const sportChoice = document.getElementById("sportChoice");
+const $ = id => document.getElementById(id);
 
-const typeChoice = document.getElementById("registrationType");
+const sportChoice = $("sportChoice");
 
-const tournamentSelect = document.getElementById("tournament");
+const typeChoice = $("registrationType");
 
-const sportDisplay = document.getElementById("sportDisplay");
+const tournamentSelect = $("tournament");
 
-const messageBox = document.getElementById("message");
+const sportDisplay = $("sportDisplay");
 
-const playerRegistration = document.getElementById("playerRegistration");
+const messageBox = $("message");
 
-const teamRegistration = document.getElementById("teamRegistration");
+const playerRegistration = $("playerRegistration");
 
-const squadRegistration = document.getElementById("squadRegistration");
+const teamRegistration = $("teamRegistration");
 
-const playersBox = document.getElementById("players");
+const squadRegistration = $("squadRegistration");
 
-const addPlayerBtn = document.getElementById("addPlayerBtn");
+const playersBox = $("players");
+
+const addPlayerBtn = $("addPlayerBtn");
+
+const registeredTeam = $("registeredTeam");
+
+const captainSelect = $("captainSelect");
 
 const limits = {
 
@@ -266,6 +332,8 @@ let registrationType = "";
 
 let playerCount = 0;
 
+let approvedTeams = [];
+
 function showMessage(message, success=false) {
 
   messageBox.textContent = message;
@@ -276,25 +344,31 @@ function showMessage(message, success=false) {
 
 }
 
+function hideMessage() {
+
+  messageBox.style.display = "none";
+
+}
+
 function selectedTournament() {
 
-  return tournaments.find(t => t.id === tournamentSelect.value);
+  return tournaments.find(t => String(t.id) === tournamentSelect.value);
 
 }
 
 async function loadTournaments() {
 
-  const {data, error} = await db
+  const {data,error} = await db
 
     .from("tournaments")
 
     .select("id,name,sport,status")
 
-    .eq("status", "upcoming")
+    .eq("status","upcoming")
 
     .order("name");
 
-  if (error) {
+  if(error) {
 
     showMessage("Tournament loading error: " + error.message);
 
@@ -334,7 +408,7 @@ function renderTournaments() {
 
   });
 
-  if (selectedSport && filtered.length === 0) {
+  if(selectedSport && filtered.length === 0) {
 
     tournamentSelect.innerHTML =
 
@@ -354,25 +428,7 @@ function updateSport() {
 
 }
 
-sportChoice.addEventListener("change", () => {
-
-  selectedSport = sportChoice.value;
-
-  tournamentSelect.value = "";
-
-  updateSport();
-
-  renderTournaments();
-
-  updatePlayerLimit();
-
-  messageBox.style.display = "none";
-
-});
-
-typeChoice.addEventListener("change", () => {
-
-  registrationType = typeChoice.value;
+function updateFormSections() {
 
   playerRegistration.style.display =
 
@@ -386,61 +442,169 @@ typeChoice.addEventListener("change", () => {
 
     registrationType === "squad" ? "block" : "none";
 
-  document.getElementById("singlePlayerName").required =
+  const requiredFields = [
 
-    registrationType === "hbw";
+    "singlePlayerName","singlePlayerPhoto","playerEmail","playerPhone",
 
-  document.getElementById("singlePlayerPhoto").required =
+    "teamName","contactName","teamEmail","teamPhone",
 
-    registrationType === "hbw";
+    "registeredTeam","managerName","managerPhoto","teamLogo",
 
-  document.getElementById("playerEmail").required =
+    "captainSelect"
 
-    registrationType === "hbw";
+  ];
 
-  document.getElementById("playerPhone").required =
+  requiredFields.forEach(id => $(id).required = false);
 
-    registrationType === "hbw";
+  if(registrationType === "hbw") {
 
-  document.getElementById("teamName").required =
+    ["singlePlayerName","singlePlayerPhoto","playerEmail","playerPhone"]
 
-    registrationType === "other";
+      .forEach(id => $(id).required = true);
 
-  document.getElementById("contactName").required =
+  }
 
-    registrationType === "other";
+  if(registrationType === "other") {
 
-  document.getElementById("teamEmail").required =
+    ["teamName","contactName","teamEmail","teamPhone"]
 
-    registrationType === "other";
+      .forEach(id => $(id).required = true);
 
-  document.getElementById("teamPhone").required =
+  }
 
-    registrationType === "other";
+  if(registrationType === "squad") {
 
-  document.getElementById("squadTeamName").required =
+    ["registeredTeam","managerName","managerPhoto","teamLogo","captainSelect"]
 
-    registrationType === "squad";
+      .forEach(id => $(id).required = true);
 
-  document.getElementById("squadContactName").required =
-
-    registrationType === "squad";
-
-  document.getElementById("squadEmail").required =
-
-    registrationType === "squad";
-
-  document.getElementById("squadPhone").required =
-
-    registrationType === "squad";
-
-  document.getElementById("teamLogo").required =
-
-    registrationType === "squad";
-
-  messageBox.style.display = "none";
+  }
 
   updatePlayerLimit();
+
+}
+
+sportChoice.addEventListener("change", () => {
+
+  selectedSport = sportChoice.value;
+
+  tournamentSelect.value = "";
+
+  registeredTeam.innerHTML =
+
+    '<option value="">Select an approved team</option>';
+
+  approvedTeams = [];
+
+  updateSport();
+
+  renderTournaments();
+
+  updatePlayerLimit();
+
+  hideMessage();
+
+});
+
+typeChoice.addEventListener("change", () => {
+
+  registrationType = typeChoice.value;
+
+  updateFormSections();
+
+  hideMessage();
+
+});
+
+tournamentSelect.addEventListener("change", async () => {
+
+  registeredTeam.innerHTML =
+
+    '<option value="">Select an approved team</option>';
+
+  approvedTeams = [];
+
+  if(registrationType === "squad") {
+
+    await loadApprovedTeams();
+
+  }
+
+});
+
+async function loadApprovedTeams() {
+
+  const t = selectedTournament();
+
+  if(!t) return;
+
+  registeredTeam.innerHTML =
+
+    '<option value="">Loading approved teams...</option>';
+
+  const {data,error} = await db.rpc(
+
+    "get_approved_tournament_teams",
+
+    {p_tournament_id: t.id}
+
+  );
+
+  if(error) {
+
+    registeredTeam.innerHTML =
+
+      '<option value="">Could not load approved teams</option>';
+
+    showMessage(
+
+      "Approved team loading error: " + error.message +
+
+      ". Please check the Supabase function."
+
+    );
+
+    return;
+
+  }
+
+  approvedTeams = data || [];
+
+  registeredTeam.innerHTML =
+
+    '<option value="">Choose Approved Team</option>';
+
+  approvedTeams.forEach(team => {
+
+    const option = document.createElement("option");
+
+    option.value = team.id;
+
+    option.textContent = team.team_name;
+
+    registeredTeam.appendChild(option);
+
+  });
+
+  if(approvedTeams.length === 0) {
+
+    registeredTeam.innerHTML =
+
+      '<option value="">No approved teams found for this tournament</option>';
+
+  }
+
+}
+
+registeredTeam.addEventListener("change", () => {
+
+  const team = approvedTeams.find(
+
+    item => String(item.id) === registeredTeam.value
+
+  );
+
+  $("squadTeamName").value = team ? team.team_name : "";
 
 });
 
@@ -448,19 +612,57 @@ function updatePlayerLimit() {
 
   const limit = limits[selectedSport];
 
-  document.getElementById("playerLimitNote").textContent =
+  $("playerLimitNote").textContent = limit
 
-    limit ? "Maximum " + limit + " players for " +
+    ? "Maximum " + limit + " players for " +
 
-    selectedSport.toUpperCase() + "." :
+      selectedSport.toUpperCase() +
 
-    "Choose a sport to see the player limit.";
+      ". Team Manager is separate."
+
+    : "Choose a sport to see the player limit.";
 
   playersBox.innerHTML = "";
 
   playerCount = 0;
 
+  captainSelect.innerHTML =
+
+    '<option value="">Add players first</option>';
+
   addPlayerBtn.disabled = !limit;
+
+}
+
+function refreshCaptainOptions() {
+
+  const names = [...document.querySelectorAll(".player-name")];
+
+  const previous = captainSelect.value;
+
+  captainSelect.innerHTML =
+
+    '<option value="">Choose Captain</option>';
+
+  names.forEach((input,index) => {
+
+    const option = document.createElement("option");
+
+    option.value = String(index);
+
+    option.textContent = input.value.trim() ||
+
+      "Player " + (index + 1);
+
+    captainSelect.appendChild(option);
+
+  });
+
+  if(previous && Number(previous) < names.length) {
+
+    captainSelect.value = previous;
+
+  }
 
 }
 
@@ -468,7 +670,7 @@ function addPlayer() {
 
   const limit = limits[selectedSport];
 
-  if (!limit) {
+  if(!limit) {
 
     showMessage("Please choose a sport first.");
 
@@ -476,7 +678,7 @@ function addPlayer() {
 
   }
 
-  if (playerCount >= limit) {
+  if(playerCount >= limit) {
 
     showMessage("Maximum " + limit + " players allowed.");
 
@@ -510,6 +712,8 @@ function addPlayer() {
 
   nameInput.placeholder = "Enter player name";
 
+  nameInput.addEventListener("input",refreshCaptainOptions);
+
   const photoLabel = document.createElement("label");
 
   photoLabel.textContent = "Player Photo *";
@@ -524,29 +728,61 @@ function addPlayer() {
 
   photoInput.accept = "image/jpeg,image/png,image/webp";
 
-  div.append(heading, nameLabel, nameInput, photoLabel, photoInput);
+  const removeBtn = document.createElement("button");
+
+  removeBtn.type = "button";
+
+  removeBtn.className = "remove";
+
+  removeBtn.textContent = "Remove Player";
+
+  removeBtn.addEventListener("click",() => {
+
+    div.remove();
+
+    playerCount = document.querySelectorAll(".player").length;
+
+    [...document.querySelectorAll(".player h3")].forEach((h,i) => {
+
+      h.textContent = "Player " + (i + 1);
+
+    });
+
+    addPlayerBtn.disabled = playerCount >= limit;
+
+    refreshCaptainOptions();
+
+  });
+
+  div.append(
+
+    heading,nameLabel,nameInput,photoLabel,photoInput,removeBtn
+
+  );
 
   playersBox.appendChild(div);
 
-  if (playerCount >= limit) addPlayerBtn.disabled = true;
+  addPlayerBtn.disabled = playerCount >= limit;
+
+  refreshCaptainOptions();
 
 }
 
-addPlayerBtn.addEventListener("click", addPlayer);
+addPlayerBtn.addEventListener("click",addPlayer);
 
-async function uploadImage(file, folder) {
+async function uploadImage(file,folder) {
 
-  if (!file) throw new Error("An image is missing.");
+  if(!file) throw new Error("An image is missing.");
 
-  const allowed = ["image/jpeg", "image/png", "image/webp"];
+  const allowed = ["image/jpeg","image/png","image/webp"];
 
-  if (!allowed.includes(file.type)) {
+  if(!allowed.includes(file.type)) {
 
     throw new Error("Only JPG, PNG or WEBP images are allowed.");
 
   }
 
-  if (file.size > 5 * 1024 * 1024) {
+  if(file.size > 5 * 1024 * 1024) {
 
     throw new Error("Each image must be smaller than 5 MB.");
 
@@ -560,29 +796,37 @@ async function uploadImage(file, folder) {
 
     .from("team-media")
 
-    .upload(path, file, {contentType:file.type, upsert:false});
+    .upload(path,file,{
 
-  if (error) throw error;
+      contentType:file.type,
 
-  const {data} = db.storage.from("team-media").getPublicUrl(path);
+      upsert:false
+
+    });
+
+  if(error) throw error;
+
+  const {data} = db.storage
+
+    .from("team-media")
+
+    .getPublicUrl(path);
 
   return data.publicUrl;
 
 }
 
-document.getElementById("registrationForm")
-
-.addEventListener("submit", async e => {
+$("registrationForm").addEventListener("submit",async e => {
 
   e.preventDefault();
 
-  messageBox.style.display = "none";
+  hideMessage();
 
-  const submitBtn = document.getElementById("submitBtn");
+  const submitBtn = $("submitBtn");
 
   const t = selectedTournament();
 
-  if (!selectedSport || !registrationType) {
+  if(!selectedSport || !registrationType) {
 
     showMessage("Please choose sport and registration type.");
 
@@ -590,7 +834,7 @@ document.getElementById("registrationForm")
 
   }
 
-  if (!t) {
+  if(!t) {
 
     showMessage("Please select an available tournament.");
 
@@ -618,27 +862,37 @@ document.getElementById("registrationForm")
 
       sport: selectedSport,
 
-      additional_notes: document.getElementById("notes").value.trim(),
+      additional_notes: $("notes").value.trim(),
 
       team_logo: null,
+
+      manager: null,
+
+      captain_name: null,
 
       players: []
 
     };
 
-    if (registrationType === "hbw") {
+    // HWB PLAYER REGISTRATION
 
-      const playerName = document.getElementById("singlePlayerName").value.trim();
+    if(registrationType === "hbw") {
 
-      const photo = document.getElementById("singlePlayerPhoto").files[0];
+      const playerName = $("singlePlayerName").value.trim();
 
-      if (!photo) throw new Error("Please upload player photo.");
+      const photo = $("singlePlayerPhoto").files[0];
+
+      if(!playerName || !photo) {
+
+        throw new Error("Enter player name and upload photo.");
+
+      }
 
       details.players.push({
 
-        name: playerName,
+        name:playerName,
 
-        photo: await uploadImage(photo, "player-photos")
+        photo:await uploadImage(photo,"player-photos")
 
       });
 
@@ -646,99 +900,161 @@ document.getElementById("registrationForm")
 
       contactName = playerName;
 
-      email = document.getElementById("playerEmail").value.trim();
+      email = $("playerEmail").value.trim();
 
-      phone = document.getElementById("playerPhone").value.trim();
-
-    }
-
-    if (registrationType === "other") {
-
-      teamName = document.getElementById("teamName").value.trim();
-
-      contactName = document.getElementById("contactName").value.trim();
-
-      email = document.getElementById("teamEmail").value.trim();
-
-      phone = document.getElementById("teamPhone").value.trim();
+      phone = $("playerPhone").value.trim();
 
     }
 
-    if (registrationType === "squad") {
+    // TOURNAMENT TEAM REGISTRATION
 
-      teamName = document.getElementById("squadTeamName").value.trim();
+    if(registrationType === "other") {
 
-      contactName = document.getElementById("squadContactName").value.trim();
+      teamName = $("teamName").value.trim();
 
-      email = document.getElementById("squadEmail").value.trim();
+      contactName = $("contactName").value.trim();
 
-      phone = document.getElementById("squadPhone").value.trim();
+      email = $("teamEmail").value.trim();
 
-      const logo = document.getElementById("teamLogo").files[0];
+      phone = $("teamPhone").value.trim();
 
-      if (!logo) throw new Error("Please upload team logo.");
+    }
 
-      details.team_logo = await uploadImage(logo, "team-logos");
+    // FULL SQUAD SUBMISSION
+
+    if(registrationType === "squad") {
+
+      const team = approvedTeams.find(
+
+        item => String(item.id) === registeredTeam.value
+
+      );
+
+      if(!team) {
+
+        throw new Error("Please select an approved team.");
+
+      }
+
+      teamName = team.team_name;
+
+      contactName = $("managerName").value.trim();
+
+      email = team.email || "";
+
+      phone = team.phone || "";
+
+      const managerPhotoFile = $("managerPhoto").files[0];
+
+      const logoFile = $("teamLogo").files[0];
+
+      if(!managerPhotoFile || !logoFile) {
+
+        throw new Error("Manager photo and team logo are required.");
+
+      }
+
+      details.manager = {
+
+        name:$("managerName").value.trim(),
+
+        photo:await uploadImage(managerPhotoFile,"manager-photos")
+
+      };
+
+      details.team_logo = await uploadImage(logoFile,"team-logos");
 
       const names = [...document.querySelectorAll(".player-name")];
 
       const photos = [...document.querySelectorAll(".player-photo")];
 
-      if (!names.length) {
+      if(!names.length) {
 
         throw new Error("Please add at least one player.");
 
       }
 
-      if (names.length > limits[selectedSport]) {
+      if(names.length > limits[selectedSport]) {
 
         throw new Error("Player limit exceeded.");
 
       }
 
-      for (let i = 0; i < names.length; i++) {
+      const captainIndex = Number(captainSelect.value);
+
+      if(
+
+        captainSelect.value === "" ||
+
+        !Number.isInteger(captainIndex) ||
+
+        captainIndex < 0 ||
+
+        captainIndex >= names.length
+
+      ) {
+
+        throw new Error("Please select a team captain.");
+
+      }
+
+      for(let i=0;i<names.length;i++) {
 
         const name = names[i].value.trim();
 
         const photo = photos[i].files[0];
 
-        if (!name || !photo) {
+        if(!name || !photo) {
 
           throw new Error("Every player needs a name and photo.");
 
         }
 
-        details.players.push({
+        const player = {
 
-          name: name,
+          name:name,
 
-          photo: await uploadImage(photo, "player-photos")
+          photo:await uploadImage(photo,"player-photos"),
 
-        });
+          is_captain:i === captainIndex
+
+        };
+
+        details.players.push(player);
+
+        if(i === captainIndex) {
+
+          details.captain_name = name;
+
+        }
 
       }
+
+      details.registration_type = "squad";
+
+      details.team_registration_id = team.id;
 
     }
 
     const {error} = await db.from("registrations").insert([{
 
-      tournament_id: t.id,
+      tournament_id:t.id,
 
-      team_name: teamName,
+      team_name:teamName,
 
-      contact_name: contactName,
+      contact_name:contactName,
 
-      email: email,
+      email:email,
 
-      phone: phone,
+      phone:phone,
 
-      notes: JSON.stringify(details),
+      notes:JSON.stringify(details),
 
-      status: "pending"
+      status:"pending"
 
     }]);
 
-    if (error) throw error;
+    if(error) throw error;
 
     showMessage(
 
@@ -748,7 +1064,7 @@ document.getElementById("registrationForm")
 
     );
 
-    document.getElementById("registrationForm").reset();
+    $("registrationForm").reset();
 
     selectedSport = "";
 
@@ -762,17 +1078,17 @@ document.getElementById("registrationForm")
 
     tournamentSelect.disabled = true;
 
-    playerRegistration.style.display = "none";
+    registeredTeam.innerHTML =
 
-    teamRegistration.style.display = "none";
+      '<option value="">First select sport and tournament</option>';
 
-    squadRegistration.style.display = "none";
+    approvedTeams = [];
 
-    playersBox.innerHTML = "";
+    updateFormSections();
 
-    playerCount = 0;
+    updatePlayerLimit();
 
-  } catch (error) {
+  } catch(error) {
 
     showMessage("Registration failed: " + error.message);
 
