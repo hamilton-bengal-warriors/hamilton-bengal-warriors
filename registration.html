@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+
+<html lang="en">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Tournament Registration | Hamilton Bengal Warriors</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+
+*{box-sizing:border-box}
+
+body{margin:0;background:#17121f;color:#fff;font-family:Arial,sans-serif}
+
+header{text-align:center;padding:30px 15px;background:#241a2d;border-bottom:4px solid #d71920}
+
+header h1{color:#ffd700;margin:0 0 8px}
+
+header p{margin:0;color:#ddd}
+
+.container{max-width:850px;margin:25px auto;padding:20px}
+
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+
+.tab{padding:15px 8px;border:0;border-radius:8px;background:#493950;color:white;font-weight:bold;cursor:pointer}
+
+.tab.active{background:#d71920}
+
+.panel{background:#2b2233;padding:22px;border-radius:12px;margin-top:18px}
+
+h2{color:#ffd700}
+
+label{display:block;margin:15px 0 7px;font-weight:bold}
+
+input,select,textarea{width:100%;padding:12px;border:1px solid #777;border-radius:7px;background:#fff;color:#222;font-size:15px}
+
+button.submit{width:100%;padding:15px;margin-top:22px;border:0;border-radius:8px;background:#d71920;color:white;font-size:17px;font-weight:bold;cursor:pointer}
+
+button:disabled{opacity:.6;cursor:not-allowed}
+
+.player{border:1px solid #76677c;padding:14px;border-radius:8px;margin-top:14px}
+
+.player h3{color:#ffd700;margin:0}
+
+.note{color:#ddd;font-size:14px;line-height:1.5}
+
+#message{margin-top:15px;padding:12px;border-radius:7px;display:none}
+
+.success{background:#176b3a}
+
+.error{background:#8c2525}
+
+@media(max-width:600px){.tabs{grid-template-columns:1fr}.container{padding:12px}}
+
+</style>
+
+</head>
+
+<body>
+
+<header>
+
+<h1>HAMILTON BENGAL WARRIORS</h1>
+
+<p>Official Tournament Registration</p>
+
+</header>
+
+<div class="container">
+
+<div class="tabs">
+
+<button class="tab active" data-type="hbw">HBW Team Registration</button>
+
+<button class="tab" data-type="other">Other Team Registration</button>
+
+<button class="tab" data-type="squad">Full Squad Registration</button>
+
+</div>
+
+<div class="panel">
+
+<h2 id="formTitle">Hamilton Bengal Warriors Team Registration</h2>
+
+<p class="note">Register your team for an available tournament. All registrations will remain pending until admin approval.</p>
+
+<form id="registrationForm">
+
+<label>Select Tournament *</label>
+
+<select id="tournament" required>
+
+<option value="">Loading tournaments...</option>
+
+</select>
+
+<label>Sport *</label>
+
+<input id="sport" readonly placeholder="Select a tournament first">
+
+<div id="teamFields">
+
+<label>Team Name *</label>
+
+<input id="teamName" required maxlength="100" placeholder="Enter team name">
+
+<label>Captain / Contact Person Name *</label>
+
+<input id="contactName" required maxlength="100">
+
+<label>Email Address *</label>
+
+<input id="email" type="email" required>
+
+<label>Phone Number *</label>
+
+<input id="phone" type="tel" required>
+
+</div>
+
+<div id="squadFields" style="display:none">
+
+<label>Team Logo *</label>
+
+<input id="teamLogo" type="file" accept="image/jpeg,image/png,image/webp">
+
+<p class="note">Add every player with their name and photo. Player limits depend on the selected sport.</p>
+
+<div id="players"></div>
+
+</div>
+
+<label>Additional Notes (Optional)</label>
+
+<textarea id="notes" rows="3" placeholder="Any additional information"></textarea>
+
+<button class="submit" id="submitBtn" type="submit">Submit Registration</button>
+
+<div id="message"></div>
+
+</form>
+
+</div>
+
+</div>
+
+<script>
+
+const SUPABASE_URL = "https://zcmittelzvkgheruzuoj.supabase.co";
+
+// Replace this with the SAME Supabase Publishable key used in admin.html.
+
+// Never put a secret key or service_role key here.
+
+const SUPABASE_KEY = "PASTE_YOUR_SUPABASE_PUBLISHABLE_KEY_HERE";
+
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+let registrationType = "hbw";
+
+let tournaments = [];
+
+let playerCount = 0;
+
+const tournamentSelect = document.getElementById("tournament");
+
+const sportInput = document.getElementById("sport");
+
+const playersBox = document.getElementById("players");
+
+const squadFields = document.getElementById("squadFields");
+
+const teamLogo = document.getElementById("teamLogo");
+
+const messageBox = document.getElementById("message");
+
+const limits = {
+
+  cricket: 20,
+
+  football: 15,
+
+  badminton: 4
+
+};
+
+function showMessage(text, success=false) {
+
+  messageBox.textContent = text;
+
+  messageBox.className = success ? "success" : "error";
+
+  messageBox.style.display = "block";
+
+}
+
+function selectedTournament() {
+
+  return tournaments.find(t => t.id === tournamentSelect.value);
+
+}
+
+async function loadTournaments() {
+
+  const {data, error} = await db
+
+    .from("tournaments")
+
+    .select("id, name, sport, status")
+
+    .eq("status", "upcoming")
+
+    .order("name");
+
+  if (error) {
+
+    tournamentSelect.innerHTML = '<option value="">Could not load tournaments</option>';
+
+    showMessage("Tournament loading error: " + error.message);
+
+    return;
+
+  }
+
+  tournaments = data || [];
+
+  tournamentSelect.innerHTML = '<option value="">Select Tournament</option>';
+
+  tournaments.forEach(t => {
+
+    const option = document.createElement("option");
+
+    option.value = t.id;
+
+    option.textContent = t.name + " (" + t.sport + ")";
+
+    tournamentSelect.appendChild(option);
+
+  });
+
+}
+
+function updateSport() {
+
+  const t = selectedTournament();
+
+  sportInput.value = t ? t.sport.charAt(0).toUpperCase() + t.sport.slice(1) : "";
+
+  if (registrationType === "squad" && t) createPlayers();
+
+}
+
+function createPlayers() {
+
+  playersBox.innerHTML = "";
+
+  playerCount = 0;
+
+  const t = selectedTournament();
+
+  if (!t) return;
+
+  const limit = limits[t.sport.toLowerCase()];
+
+  if (!limit) {
+
+    showMessage("This tournament has an unsupported sport.");
+
+    return;
+
+  }
+
+  for (let i=1; i<=limit; i++) {
+
+    playerCount++;
+
+    const div = document.createElement("div");
+
+    div.className = "player";
+
+    div.innerHTML = `
+
+      <h3>Player ${i}</h3>
+
+      <label>Player Name *</label>
+
+      <input class="player-name" type="text" required maxlength="100"
+
+        placeholder="Player ${i} name">
+
+      <label>Player Photo *</label>
+
+      <input class="player-photo" type="file" required
+
+        accept="image/jpeg,image/png,image/webp">
+
+    `;
+
+    playersBox.appendChild(div);
+
+  }
+
+}
+
+function setType(type) {
+
+  registrationType = type;
+
+  messageBox.style.display = "none";
+
+  document.querySelectorAll(".tab").forEach(btn => {
+
+    btn.classList.toggle("active", btn.dataset.type === type);
+
+  });
+
+  const titles = {
+
+    hbw: "Hamilton Bengal Warriors Team Registration",
+
+    other: "Other Team Registration",
+
+    squad: "Full Squad Registration"
+
+  };
+
+  document.getElementById("formTitle").textContent = titles[type];
+
+  squadFields.style.display = type === "squad" ? "block" : "none";
+
+  teamLogo.required = type === "squad";
+
+  if (type === "squad") createPlayers();
+
+}
+
+document.querySelectorAll(".tab").forEach(btn => {
+
+  btn.addEventListener("click", () => setType(btn.dataset.type));
+
+});
+
+tournamentSelect.addEventListener("change", updateSport);
+
+async function uploadImage(file, folder) {
+
+  if (!file) throw new Error("An image is missing.");
+
+  const allowed = ["image/jpeg", "image/png", "image/webp"];
+
+  if (!allowed.includes(file.type)) {
+
+    throw new Error("Only JPG, PNG or WEBP images are allowed.");
+
+  }
+
+  if (file.size > 5 * 1024 * 1024) {
+
+    throw new Error("Each image must be smaller than 5 MB.");
+
+  }
+
+  const extension = file.name.split(".").pop().toLowerCase();
+
+  const path = folder + "/" + crypto.randomUUID() + "." + extension;
+
+  const {error} = await db.storage
+
+    .from("team-media")
+
+    .upload(path, file, {contentType:file.type, upsert:false});
+
+  if (error) throw error;
+
+  const {data} = db.storage.from("team-media").getPublicUrl(path);
+
+  return data.publicUrl;
+
+}
+
+document.getElementById("registrationForm").addEventListener("submit", async e => {
+
+  e.preventDefault();
+
+  messageBox.style.display = "none";
+
+  const submitBtn = document.getElementById("submitBtn");
+
+  const t = selectedTournament();
+
+  if (!t) {
+
+    showMessage("Please select a tournament.");
+
+    return;
+
+  }
+
+  submitBtn.disabled = true;
+
+  submitBtn.textContent = "Submitting...";
+
+  try {
+
+    const teamName = document.getElementById("teamName").value.trim();
+
+    const contactName = document.getElementById("contactName").value.trim();
+
+    const email = document.getElementById("email").value.trim();
+
+    const phone = document.getElementById("phone").value.trim();
+
+    const details = {
+
+      registration_type: registrationType,
+
+      sport: t.sport,
+
+      team_logo: null,
+
+      players: [],
+
+      additional_notes: document.getElementById("notes").value.trim()
+
+    };
+
+    if (registrationType === "squad") {
+
+      const logoFile = teamLogo.files[0];
+
+      if (!logoFile) throw new Error("Please upload the team logo.");
+
+      details.team_logo = await uploadImage(logoFile, "team-logos");
+
+      const names = [...document.querySelectorAll(".player-name")];
+
+      const photos = [...document.querySelectorAll(".player-photo")];
+
+      if (names.length !== limits[t.sport.toLowerCase()]) {
+
+        throw new Error("Player list is incomplete.");
+
+      }
+
+      for (let i=0; i<names.length; i++) {
+
+        const name = names[i].value.trim();
+
+        const photo = photos[i].files[0];
+
+        if (!name || !photo) {
+
+          throw new Error("Every player needs a name and photo.");
+
+        }
+
+        const photoUrl = await uploadImage(photo, "player-photos");
+
+        details.players.push({name:name, photo:photoUrl});
+
+      }
+
+    }
+
+    const {error} = await db.from("registrations").insert([{
+
+      tournament_id: t.id,
+
+      team_name: teamName,
+
+      contact_name: contactName,
+
+      email: email,
+
+      phone: phone,
+
+      notes: JSON.stringify(details),
+
+      status: "pending"
+
+    }]);
+
+    if (error) throw error;
+
+    showMessage("Registration submitted successfully. It is now pending admin approval.", true);
+
+    document.getElementById("registrationForm").reset();
+
+    playersBox.innerHTML = "";
+
+    sportInput.value = "";
+
+  } catch (error) {
+
+    showMessage("Registration failed: " + error.message);
+
+  } finally {
+
+    submitBtn.disabled = false;
+
+    submitBtn.textContent = "Submit Registration";
+
+  }
+
+});
+
+loadTournaments();
+
+</script>
+
+</body>
+
+</html>
