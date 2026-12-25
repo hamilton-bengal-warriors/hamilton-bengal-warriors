@@ -58,7 +58,13 @@ h2{color:#f5c542}
 
 .muted{color:#bbb;line-height:1.6}
 
-@media(max-width:700px){.layout{grid-template-columns:1fr}nav{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:700px){
+
+.layout{grid-template-columns:1fr}
+
+nav{grid-template-columns:repeat(2,1fr)}
+
+}
 
 </style>
 
@@ -148,11 +154,7 @@ h2{color:#f5c542}
 
 <p id="status" class="muted">Checking admin access...</p>
 
-<div id="sectionBody" class="muted">
-
-Loading dashboard...
-
-</div>
+<div id="sectionBody" class="muted">Loading dashboard...</div>
 
 </section>
 
@@ -164,13 +166,17 @@ Loading dashboard...
 
 const SUPABASE_URL="https://zcmittelzvkgheruzuoj.supabase.co";
 
+// এখানে আপনার বর্তমান Publishable Key বসাবেন।
+
 const SUPABASE_PUBLISHABLE_KEY="sb_publishable_1-FLXWD_2rPjuDb_b2NSrw_jmtO6f9c";
 
 const ADMIN_EMAIL="hamiltonbw2018@gmail.com";
 
 const db=window.supabase.createClient(
 
-SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY
+SUPABASE_URL,
+
+SUPABASE_PUBLISHABLE_KEY
 
 );
 
@@ -208,7 +214,15 @@ function escapeHTML(value){
 
 return String(value??"").replace(/[&<>"']/g,c=>({
 
-"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+"&":"&amp;",
+
+"<":"&lt;",
+
+">":"&gt;",
+
+'"':"&quot;",
+
+"'":"&#39;"
 
 }[c]));
 
@@ -314,7 +328,7 @@ Choose All Sports or a specific sport above.
 
 <p class="muted">
 
-This dashboard is being connected to the shared Supabase database.
+This dashboard is connected to the shared Supabase database.
 
 </p>`;
 
@@ -354,7 +368,9 @@ body.innerHTML=rows.map((row,index)=>{
 
 const fields=Object.entries(row).filter(([key,value])=>
 
-value!==null && value!=="" &&
+value!==null &&
+
+value!=="" &&
 
 !["id","created_at","updated_at"].includes(key)
 
@@ -392,7 +408,11 @@ document.querySelectorAll("nav button").forEach(button=>{
 
 button.addEventListener("click",async()=>{
 
-document.querySelectorAll("nav button").forEach(b=>b.classList.remove("active"));
+document.querySelectorAll("nav button").forEach(b=>
+
+b.classList.remove("active")
+
+);
 
 button.classList.add("active");
 
@@ -407,6 +427,8 @@ await showSection();
 document.getElementById("sport").addEventListener("change",async event=>{
 
 sport=event.target.value;
+
+cache={};
 
 await updateCounts();
 
