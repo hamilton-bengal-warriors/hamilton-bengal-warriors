@@ -22,17 +22,19 @@
 
       min-height: 100vh;
 
-      display: grid;
+      display: flex;
 
-      place-items: center;
+      align-items: center;
 
-      background: #101010;
+      justify-content: center;
 
-      color: white;
+      padding: 20px;
 
       font-family: Arial, sans-serif;
 
-      padding: 20px;
+      color: white;
+
+      background: linear-gradient(135deg, #090909, #300909, #111);
 
     }
 
@@ -42,39 +44,83 @@
 
       max-width: 420px;
 
-      padding: 35px;
+      padding: 35px 28px;
 
-      border: 1px solid #3b3030;
+      background: #171717;
 
-      border-radius: 16px;
+      border: 1px solid #a92929;
 
-      background: #1b1b1b;
+      border-radius: 18px;
 
-      box-shadow: 0 15px 40px #0008;
+      box-shadow: 0 15px 45px #0009;
 
     }
 
-    h1 { color: #e63946; text-align: center; }
+    .logo {
 
-    p { color: #bbb; text-align: center; }
+      text-align: center;
 
-    label { display: block; margin: 18px 0 7px; }
+      font-size: 48px;
+
+      margin-bottom: 12px;
+
+    }
+
+    h1 {
+
+      text-align: center;
+
+      color: #f5c542;
+
+      font-size: 23px;
+
+      margin: 8px 0;
+
+    }
+
+    .subtitle {
+
+      text-align: center;
+
+      color: #bbb;
+
+      margin-bottom: 28px;
+
+    }
+
+    label {
+
+      display: block;
+
+      margin: 16px 0 7px;
+
+      font-size: 14px;
+
+    }
 
     input {
 
       width: 100%;
 
-      padding: 13px;
-
-      border-radius: 8px;
+      padding: 14px;
 
       border: 1px solid #555;
 
-      background: #292929;
+      border-radius: 8px;
+
+      background: #252525;
 
       color: white;
 
       font-size: 16px;
+
+    }
+
+    input:focus {
+
+      outline: 2px solid #d5a928;
+
+      border-color: #d5a928;
 
     }
 
@@ -84,13 +130,13 @@
 
       margin-top: 24px;
 
-      padding: 14px;
+      padding: 15px;
 
       border: 0;
 
       border-radius: 8px;
 
-      background: #d62828;
+      background: #bd2424;
 
       color: white;
 
@@ -102,7 +148,37 @@
 
     }
 
-    #message { margin-top: 18px; font-size: 14px; }
+    button:disabled {
+
+      opacity: .6;
+
+      cursor: wait;
+
+    }
+
+    #message {
+
+      margin-top: 18px;
+
+      text-align: center;
+
+      line-height: 1.5;
+
+      font-size: 14px;
+
+    }
+
+    .footer {
+
+      text-align: center;
+
+      color: #999;
+
+      font-size: 12px;
+
+      margin-top: 25px;
+
+    }
 
   </style>
 
@@ -112,37 +188,79 @@
 
   <main class="login-card">
 
+    <div class="logo">🏆</div>
+
     <h1>HAMILTON BENGAL WARRIORS</h1>
 
-    <p>Central Admin Login</p>
+    <p class="subtitle">Central Administration Portal</p>
 
     <form id="loginForm">
 
       <label for="email">Admin Email</label>
 
-      <input id="email" type="email" required
+      <input
 
-             placeholder="Enter admin email">
+        type="email"
+
+        id="email"
+
+        placeholder="Enter admin email"
+
+        autocomplete="username"
+
+        required
+
+      >
 
       <label for="password">Password</label>
 
-      <input id="password" type="password" required
+      <input
 
-             placeholder="Enter password">
+        type="password"
 
-      <button id="loginButton" type="submit">LOGIN</button>
+        id="password"
+
+        placeholder="Enter password"
+
+        autocomplete="current-password"
+
+        required
+
+      >
+
+      <button type="submit" id="loginButton">
+
+        Login to Admin Dashboard
+
+      </button>
 
     </form>
 
-    <p id="message" role="status"></p>
+    <p id="message" role="status" aria-live="polite"></p>
+
+    <div class="footer">
+
+      © Hamilton Bengal Warriors
+
+      <br>Secure Admin Access
+
+    </div>
 
   </main>
 
   <script>
 
-    const SUPABASE_URL = "https://zcmittelzvkgheruzuoj.supabase.co"
+    // Supabase project configuration
 
-    const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_1-FLXWD_2rPjuDb_b2NSrw_jmtO6f9c";
+    const SUPABASE_URL =
+
+      "https://zcmittelzvkgheruzuoj.supabase.co";
+
+    const SUPABASE_PUBLISHABLE_KEY =
+
+      "sb_publishable_1-FLXM0_2nPjUdb_b2NSrw_jmt06f9c";
+
+    const ADMIN_EMAIL = "hamiltonbw2018@gmail.com";
 
     const client = window.supabase.createClient(
 
@@ -158,47 +276,127 @@
 
     const button = document.getElementById("loginButton");
 
+    // Check existing login session
+
+    async function checkSession() {
+
+      const { data, error } = await client.auth.getSession();
+
+      if (error) {
+
+        message.textContent = "Unable to check login session.";
+
+        return;
+
+      }
+
+      if (data.session) {
+
+        if (
+
+          data.session.user.email?.toLowerCase() ===
+
+          ADMIN_EMAIL.toLowerCase()
+
+        ) {
+
+          window.location.replace("dashboard.html");
+
+        } else {
+
+          await client.auth.signOut();
+
+        }
+
+      }
+
+    }
+
+    checkSession();
+
     form.addEventListener("submit", async (event) => {
 
       event.preventDefault();
+
+      message.style.color = "#f5c542";
 
       message.textContent = "Signing in...";
 
       button.disabled = true;
 
-      const email = document.getElementById("email").value.trim();
+      const email = document.getElementById("email")
+
+        .value.trim().toLowerCase();
 
       const password = document.getElementById("password").value;
 
-      const { data, error } = await client.auth.signInWithPassword({
+      try {
 
-        email,
+        if (email !== ADMIN_EMAIL.toLowerCase()) {
 
-        password
+          message.style.color = "#ff7777";
 
-      });
+          message.textContent = "This email is not authorised.";
 
-      button.disabled = false;
+          return;
 
-      if (error) {
+        }
 
-        message.textContent = error.message;
+        const { data, error } =
 
-        return;
+          await client.auth.signInWithPassword({
+
+            email,
+
+            password
+
+          });
+
+        if (error) {
+
+          message.style.color = "#ff7777";
+
+          message.textContent = error.message;
+
+          return;
+
+        }
+
+        if (
+
+          data.user?.email?.toLowerCase() !==
+
+          ADMIN_EMAIL.toLowerCase()
+
+        ) {
+
+          await client.auth.signOut();
+
+          message.style.color = "#ff7777";
+
+          message.textContent = "Admin access denied.";
+
+          return;
+
+        }
+
+        message.style.color = "#70df91";
+
+        message.textContent = "Login successful. Opening dashboard...";
+
+        window.location.replace("dashboard.html");
+
+      } catch (error) {
+
+        message.style.color = "#ff7777";
+
+        message.textContent = "Something went wrong. Please try again.";
+
+      } finally {
+
+        button.disabled = false;
 
       }
-
-      if (data.user.email !== "hamiltonbw2018@gmail.com") {
-
-        await client.auth.signOut();
-
-        message.textContent = "This account is not authorised as admin.";
-
-        return;
-
-      }
-
-      window.location.href = "dashboard.html";
 
     });
 
