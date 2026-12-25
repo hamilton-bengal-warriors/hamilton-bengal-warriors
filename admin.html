@@ -1,407 +1,206 @@
 <!DOCTYPE html>
-
 <html lang="en">
-
 <head>
-
   <meta charset="UTF-8">
-
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
   <title>Admin Login | Hamilton Bengal Warriors</title>
-
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
   <style>
-
     * { box-sizing: border-box; }
-
     body {
-
       margin: 0;
-
       min-height: 100vh;
-
       display: flex;
-
       align-items: center;
-
       justify-content: center;
-
       padding: 20px;
-
       font-family: Arial, sans-serif;
-
       color: white;
-
       background: linear-gradient(135deg, #090909, #300909, #111);
-
     }
-
     .login-card {
-
       width: 100%;
-
       max-width: 420px;
-
       padding: 35px 28px;
-
       background: #171717;
-
       border: 1px solid #a92929;
-
       border-radius: 18px;
-
       box-shadow: 0 15px 45px #0009;
-
     }
-
     .logo {
-
       text-align: center;
-
       font-size: 48px;
-
       margin-bottom: 12px;
-
     }
-
     h1 {
-
       text-align: center;
-
       color: #f5c542;
-
       font-size: 23px;
-
       margin: 8px 0;
-
     }
-
     .subtitle {
-
       text-align: center;
-
       color: #bbb;
-
       margin-bottom: 28px;
-
     }
-
     label {
-
       display: block;
-
       margin: 16px 0 7px;
-
       font-size: 14px;
-
     }
-
     input {
-
       width: 100%;
-
       padding: 14px;
-
       border: 1px solid #555;
-
       border-radius: 8px;
-
       background: #252525;
-
       color: white;
-
       font-size: 16px;
-
     }
-
     input:focus {
-
       outline: 2px solid #d5a928;
-
       border-color: #d5a928;
-
     }
-
     button {
-
       width: 100%;
-
       margin-top: 24px;
-
       padding: 15px;
-
       border: 0;
-
       border-radius: 8px;
-
       background: #bd2424;
-
       color: white;
-
       font-size: 16px;
-
       font-weight: bold;
-
       cursor: pointer;
-
     }
-
     button:disabled {
-
       opacity: .6;
-
       cursor: wait;
-
     }
-
     #message {
-
       margin-top: 18px;
-
       text-align: center;
-
       line-height: 1.5;
-
       font-size: 14px;
-
     }
-
     .footer {
-
       text-align: center;
-
       color: #999;
-
       font-size: 12px;
-
       margin-top: 25px;
-
     }
-
   </style>
-
 </head>
-
 <body>
-
   <main class="login-card">
-
     <div class="logo">🏆</div>
-
     <h1>HAMILTON BENGAL WARRIORS</h1>
-
     <p class="subtitle">Central Administration Portal</p>
-
     <form id="loginForm">
-
       <label for="email">Admin Email</label>
-
       <input
-
         type="email"
-
         id="email"
-
         placeholder="Enter admin email"
-
         autocomplete="username"
-
         required
-
       >
-
       <label for="password">Password</label>
-
       <input
-
         type="password"
-
         id="password"
-
         placeholder="Enter password"
-
         autocomplete="current-password"
-
         required
-
       >
-
       <button type="submit" id="loginButton">
-
         Login to Admin Dashboard
-
       </button>
-
     </form>
-
     <p id="message" role="status" aria-live="polite"></p>
-
     <div class="footer">
-
       © Hamilton Bengal Warriors
-
       <br>Secure Admin Access
-
     </div>
-
   </main>
-
   <script>
-
-    // Supabase project configuration
-
     const SUPABASE_URL =
-
       "https://zcmittelzvkgheruzuoj.supabase.co";
-
     const SUPABASE_PUBLISHABLE_KEY =
-
       "sb_publishable_1-FLXM0_2nPjUdb_b2NSrw_jmt06f9c";
-
     const ADMIN_EMAIL = "hamiltonbw2018@gmail.com";
-
     const client = window.supabase.createClient(
-
       SUPABASE_URL,
-
       SUPABASE_PUBLISHABLE_KEY
-
     );
-
     const form = document.getElementById("loginForm");
-
     const message = document.getElementById("message");
-
     const button = document.getElementById("loginButton");
-
-    // Check existing login session
-
-    async function checkSession() {
-
-      const { data, error } = await client.auth.getSession();
-
-      if (error) {
-
-        message.textContent = "Unable to check login session.";
-
-        return;
-
-      }
-
-      if (data.session) {
-
-        if (
-
-          data.session.user.email?.toLowerCase() ===
-
-          ADMIN_EMAIL.toLowerCase()
-
-        ) {
-
-          window.location.replace("dashboard.html");
-
-        } else {
-
-          await client.auth.signOut();
-
-        }
-
-      }
-
+    function showMessage(text, color) {
+      message.textContent = text;
+      message.style.color = color;
     }
-
-    checkSession();
-
-    form.addEventListener("submit", async (event) => {
-
-      event.preventDefault();
-
-      message.style.color = "#f5c542";
-
-      message.textContent = "Signing in...";
-
-      button.disabled = true;
-
-      const email = document.getElementById("email")
-
-        .value.trim().toLowerCase();
-
-      const password = document.getElementById("password").value;
-
-      try {
-
-        if (email !== ADMIN_EMAIL.toLowerCase()) {
-
-          message.style.color = "#ff7777";
-
-          message.textContent = "This email is not authorised.";
-
-          return;
-
-        }
-
-        const { data, error } =
-
-          await client.auth.signInWithPassword({
-
-            email,
-
-            password
-
-          });
-
-        if (error) {
-
-          message.style.color = "#ff7777";
-
-          message.textContent = error.message;
-
-          return;
-
-        }
-
-        if (
-
-          data.user?.email?.toLowerCase() !==
-
-          ADMIN_EMAIL.toLowerCase()
-
-        ) {
-
-          await client.auth.signOut();
-
-          message.style.color = "#ff7777";
-
-          message.textContent = "Admin access denied.";
-
-          return;
-
-        }
-
-        message.style.color = "#70df91";
-
-        message.textContent = "Login successful. Opening dashboard...";
-
-        window.location.replace("dashboard.html");
-
-      } catch (error) {
-
-        message.style.color = "#ff7777";
-
-        message.textContent = "Something went wrong. Please try again.";
-
-      } finally {
-
-        button.disabled = false;
-
+    async function checkSession() {
+      const { data, error } = await client.auth.getSession();
+      if (error) {
+        showMessage("Unable to check login session.", "#ff7777");
+        return;
       }
-
+      if (data.session) {
+        if (
+          data.session.user.email?.toLowerCase() ===
+          ADMIN_EMAIL.toLowerCase()
+        ) {
+          window.location.replace("dashboard.html");
+        } else {
+          await client.auth.signOut();
+        }
+      }
+    }
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      button.disabled = true;
+      showMessage("Signing in...", "#f5c542");
+      const email = document.getElementById("email")
+        .value.trim().toLowerCase();
+      const password = document.getElementById("password").value;
+      try {
+        if (email !== ADMIN_EMAIL.toLowerCase()) {
+          showMessage("This email is not authorised.", "#ff7777");
+          return;
+        }
+        const { data, error } =
+          await client.auth.signInWithPassword({
+            email,
+            password
+          });
+        if (error) {
+          showMessage(error.message, "#ff7777");
+          return;
+        }
+        if (
+          data.user?.email?.toLowerCase() !==
+          ADMIN_EMAIL.toLowerCase()
+        ) {
+          await client.auth.signOut();
+          showMessage("Admin access denied.", "#ff7777");
+          return;
+        }
+        showMessage(
+          "Login successful. Opening dashboard...",
+          "#70df91"
+        );
+        window.location.replace("dashboard.html");
+      } catch (error) {
+        showMessage(
+          "Something went wrong. Please try again.",
+          "#ff7777"
+        );
+      } finally {
+        button.disabled = false;
+      }
     });
-
+    checkSession();
   </script>
-
 </body>
-
 </html>
