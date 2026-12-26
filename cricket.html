@@ -200,21 +200,21 @@ footer{text-align:center;background:#191919;padding:20px;color:#bbb}
 
 .squad-section {
 
-  max-width: 1200px;
+  max-width: 1250px;
 
-  margin: 30px auto;
+  margin: 35px auto;
 
-  padding: 25px 15px;
+  padding: 30px 20px;
 
-  background:
-
-    linear-gradient(rgba(8,10,18,.82),rgba(8,10,18,.94)),
-
-    radial-gradient(ellipse at top,#385b36,#101522 65%);
+  background: linear-gradient(145deg,#101014,#1c1018,#101014);
 
   border: 2px solid #d71920;
 
-  border-radius: 18px;
+  border-radius: 22px;
+
+  box-shadow: 0 0 25px rgba(215,25,32,.25);
+
+  overflow: hidden;
 
 }
 
@@ -224,21 +224,27 @@ footer{text-align:center;background:#191919;padding:20px;color:#bbb}
 
   color: #f5c542;
 
-  margin-bottom: 25px;
+  font-size: 27px;
+
+  margin-bottom: 30px;
+
+  text-shadow: 0 0 12px rgba(245,197,66,.3);
 
 }
 
 .squad-team-card {
 
-  background: linear-gradient(135deg,#252532,#48151c);
+  background: linear-gradient(145deg,#24151b,#17171e);
 
-  border: 1px solid #bd9b45;
+  border: 1px solid #bd963e;
 
-  border-radius: 15px;
+  border-radius: 18px;
 
-  padding: 20px;
+  padding: 22px;
 
-  margin: 18px 0;
+  margin: 22px 0;
+
+  box-shadow: 0 8px 22px rgba(0,0,0,.3);
 
 }
 
@@ -248,51 +254,113 @@ footer{text-align:center;background:#191919;padding:20px;color:#bbb}
 
   align-items: center;
 
-  gap: 18px;
+  gap: 20px;
 
   flex-wrap: wrap;
+
+  padding: 15px;
+
+  background: linear-gradient(120deg,#8b111b,#3b1720);
+
+  border: 1px solid #f5c542;
+
+  border-radius: 14px;
 
 }
 
 .squad-team-header img {
 
-  width: 95px;
+  width: 100px;
 
-  height: 95px;
+  height: 100px;
 
   object-fit: contain;
 
   background: white;
 
-  border-radius: 12px;
+  border-radius: 14px;
 
-  padding: 5px;
+  padding: 6px;
+
+}
+
+.squad-team-header h2 {
+
+  color: #f5c542;
+
+  font-size: 25px;
+
+  margin: 5px;
 
 }
 
 .squad-person {
 
-  background: #302c40;
+  background: linear-gradient(135deg,#292938,#421923);
 
-  border: 1px solid #b58d3c;
+  border: 1px solid #d4aa4d;
 
-  border-radius: 12px;
+  border-radius: 15px;
 
-  padding: 15px;
+  padding: 18px;
 
-  margin-top: 15px;
+  margin-top: 18px;
+
+  text-align: center;
+
+}
+
+.squad-person h3 {
+
+  color: #f5c542;
+
+  margin-top: 0;
+
+  font-size: 18px;
 
 }
 
 .squad-person img {
 
-  width: 110px;
+  width: 125px;
 
-  height: 125px;
+  height: 140px;
 
   object-fit: cover;
 
+  border: 3px solid #f5c542;
+
+  border-radius: 12px;
+
+  background: white;
+
+}
+
+.squad-person p {
+
+  color: white;
+
+  font-weight: bold;
+
+  font-size: 17px;
+
+}
+
+.squad-team-card > h3 {
+
+  color: #f5c542;
+
+  text-align: center;
+
+  margin-top: 25px;
+
+  padding: 12px;
+
+  background: #292027;
+
   border-radius: 10px;
+
+  border-bottom: 2px solid #d71920;
 
 }
 
@@ -300,11 +368,11 @@ footer{text-align:center;background:#191919;padding:20px;color:#bbb}
 
   display: grid;
 
-  grid-template-columns: repeat(auto-fit,minmax(125px,1fr));
+  grid-template-columns: repeat(auto-fit,minmax(135px,1fr));
 
-  gap: 12px;
+  gap: 16px;
 
-  margin-top: 15px;
+  margin-top: 18px;
 
 }
 
@@ -312,11 +380,23 @@ footer{text-align:center;background:#191919;padding:20px;color:#bbb}
 
   text-align: center;
 
-  background: #292938;
+  background: linear-gradient(145deg,#292938,#17171e);
 
-  padding: 10px;
+  border: 1px solid #a9853b;
 
-  border-radius: 10px;
+  padding: 12px;
+
+  border-radius: 13px;
+
+  transition: transform .2s, box-shadow .2s;
+
+}
+
+.squad-player:hover {
+
+  transform: translateY(-5px);
+
+  box-shadow: 0 5px 18px rgba(245,197,66,.2);
 
 }
 
@@ -324,17 +404,41 @@ footer{text-align:center;background:#191919;padding:20px;color:#bbb}
 
   width: 100%;
 
-  height: 145px;
+  height: 155px;
 
   object-fit: cover;
 
-  border-radius: 8px;
+  border: 2px solid #f5c542;
+
+  border-radius: 9px;
+
+  background: white;
 
 }
 
 .squad-player p {
 
+  color: white;
+
   overflow-wrap: anywhere;
+
+  font-weight: bold;
+
+  margin: 10px 0 5px;
+
+}
+
+.squad-player small {
+
+  display: inline-block;
+
+  background: #d71920;
+
+  color: white;
+
+  padding: 5px 12px;
+
+  border-radius: 20px;
 
   font-weight: bold;
 
@@ -344,9 +448,67 @@ footer{text-align:center;background:#191919;padding:20px;color:#bbb}
 
   color: #f5c542;
 
-  font-size: 18px;
+  font-size: 19px;
 
   font-weight: bold;
+
+  text-align: center;
+
+  background: #28151d;
+
+  border: 1px solid #bd963e;
+
+  border-radius: 12px;
+
+  padding: 12px;
+
+}
+
+.loading-squad {
+
+  text-align: center;
+
+  color: #f5c542;
+
+  padding: 25px;
+
+}
+
+@media(max-width:600px) {
+
+  .squad-section {
+
+    margin: 15px 8px;
+
+    padding: 18px 10px;
+
+  }
+
+  .squad-team-card {
+
+    padding: 13px;
+
+  }
+
+  .squad-overlay h2 {
+
+    font-size: 21px;
+
+  }
+
+  .squad-players {
+
+    grid-template-columns: repeat(2,minmax(0,1fr));
+
+    gap: 10px;
+
+  }
+
+  .squad-player img {
+
+    height: 135px;
+
+  }
 
 }
 
