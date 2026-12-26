@@ -395,8 +395,9 @@ async function showSection(){
 ${escapeHTML(({
   hbw: "HWB PLAYER REGISTRATION",
   tournament_team: "TOURNAMENT TEAM REGISTRATION",
+  other: "TOURNAMENT TEAM REGISTRATION",
   full_squad: "FULL SQUAD SUBMISSION"
-})[String(notes.registration_type || "").toLowerCase()] || notes.registration_type_label || notes.registration_type || "-")}
+})[String(notes.registration_type || "").toLowerCase()] || notes.registration_type_label || notes.registration_type || "")}
             </p>
 
             <p><b>Sport:</b>
