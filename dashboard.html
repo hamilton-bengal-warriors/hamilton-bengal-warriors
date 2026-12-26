@@ -413,7 +413,22 @@ ${escapeHTML(({
               <img src="${imageURL(logo)}" alt="Team Logo"
                 style="width:100px;height:100px;object-fit:contain">
             ` : ""}
+${notes.manager ? `
+  <div style="margin:15px 0;padding:15px;background:#29213d;border-radius:10px;">
+    <h3>Team Manager</h3>
+    ${imageURL(notes.manager.photo) ? `
+      <img src="${imageURL(notes.manager.photo)}"
+        alt="Team Manager"
+        style="width:120px;height:150px;object-fit:cover;border-radius:8px;">
+    ` : ""}
+    <p><b>Name:</b> ${escapeHTML(notes.manager.name || "Not provided")}</p>
+  </div>
+` : ""}
 
+<div style="margin:15px 0;padding:15px;background:#29213d;border-radius:10px;">
+  <h3>Team Captain</h3>
+  <p><b>Name:</b> ${escapeHTML(notes.captain_name || "Not provided")}</p>
+</div>
             <h3>Players (${players.length})</h3>
 
             <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:12px">
