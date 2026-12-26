@@ -196,6 +196,376 @@ footer{text-align:center;background:#191919;padding:20px;color:#bbb}
 
 </footer>
 
+ <style>
+
+.squad-section {
+
+  max-width: 1200px;
+
+  margin: 30px auto;
+
+  padding: 25px 15px;
+
+  background:
+
+    linear-gradient(rgba(8,10,18,.82),rgba(8,10,18,.94)),
+
+    radial-gradient(ellipse at top,#385b36,#101522 65%);
+
+  border: 2px solid #d71920;
+
+  border-radius: 18px;
+
+}
+
+.squad-overlay h2 {
+
+  text-align: center;
+
+  color: #f5c542;
+
+  margin-bottom: 25px;
+
+}
+
+.squad-team-card {
+
+  background: linear-gradient(135deg,#252532,#48151c);
+
+  border: 1px solid #bd9b45;
+
+  border-radius: 15px;
+
+  padding: 20px;
+
+  margin: 18px 0;
+
+}
+
+.squad-team-header {
+
+  display: flex;
+
+  align-items: center;
+
+  gap: 18px;
+
+  flex-wrap: wrap;
+
+}
+
+.squad-team-header img {
+
+  width: 95px;
+
+  height: 95px;
+
+  object-fit: contain;
+
+  background: white;
+
+  border-radius: 12px;
+
+  padding: 5px;
+
+}
+
+.squad-person {
+
+  background: #302c40;
+
+  border: 1px solid #b58d3c;
+
+  border-radius: 12px;
+
+  padding: 15px;
+
+  margin-top: 15px;
+
+}
+
+.squad-person img {
+
+  width: 110px;
+
+  height: 125px;
+
+  object-fit: cover;
+
+  border-radius: 10px;
+
+}
+
+.squad-players {
+
+  display: grid;
+
+  grid-template-columns: repeat(auto-fit,minmax(125px,1fr));
+
+  gap: 12px;
+
+  margin-top: 15px;
+
+}
+
+.squad-player {
+
+  text-align: center;
+
+  background: #292938;
+
+  padding: 10px;
+
+  border-radius: 10px;
+
+}
+
+.squad-player img {
+
+  width: 100%;
+
+  height: 145px;
+
+  object-fit: cover;
+
+  border-radius: 8px;
+
+}
+
+.squad-player p {
+
+  overflow-wrap: anywhere;
+
+  font-weight: bold;
+
+}
+
+.squad-tournament {
+
+  color: #f5c542;
+
+  font-size: 18px;
+
+  font-weight: bold;
+
+}
+
+</style>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<script>
+
+(async function () {
+
+  const SUPABASE_URL = "https://zcmittelzvkgheruzuoj.supabase.co";
+
+  const SUPABASE_KEY = "sb_publishable_1-FLXWD_2rPjuDb_b2NSrw_jmtO6f9c";
+
+  const db = window.supabase.createClient(
+
+    SUPABASE_URL,
+
+    SUPABASE_KEY
+
+  );
+
+  const container = document.getElementById("squad-container");
+
+  function safe(value) {
+
+    return String(value || "").replace(/[&<>"']/g, c => ({
+
+      "&":"&amp;", "<":"&lt;", ">":"&gt;",
+
+      '"':"&quot;", "'":"&#39;"
+
+    }[c]));
+
+  }
+
+  function photo(url) {
+
+    return typeof url === "string" &&
+
+      url.startsWith("https://") ? safe(url) : "";
+
+  }
+
+  try {
+
+    const [regResult, tourResult] = await Promise.all([
+
+      db.from("registrations").select("*").eq("status", "approved"),
+
+      db.from("tournaments").select("id,name")
+
+    ]);
+
+    if (regResult.error) throw regResult.error;
+
+    if (tourResult.error) throw tourResult.error;
+
+    const tournaments = tourResult.data || [];
+
+    const squads = (regResult.data || []).map(row => {
+
+      let notes = row.notes || {};
+
+      if (typeof notes === "string") {
+
+        try { notes = JSON.parse(notes); }
+
+        catch { notes = {}; }
+
+      }
+
+      return { row, notes };
+
+    }).filter(item => {
+
+      const n = item.notes;
+
+      const sport = String(n.sport || item.row.sport || "").toLowerCase();
+
+      const type = String(n.registration_type || "").toLowerCase();
+
+      return sport === "cricket" &&
+
+        Array.isArray(n.players) &&
+
+        n.players.length > 0 &&
+
+        (type.includes("squad") || type.includes("team") || n.manager);
+
+    });
+
+    if (!squads.length) {
+
+      container.innerHTML =
+
+        "<p>No approved Cricket team squads available yet.</p>";
+
+      return;
+
+    }
+
+    container.innerHTML = squads.map(({row, notes}) => {
+
+      const tournament = tournaments.find(
+
+        t => String(t.id) === String(row.tournament_id)
+
+      );
+
+      const managerName =
+
+        notes.manager_name || notes.manager?.name || "Not provided";
+
+      const managerPhoto =
+
+        notes.manager_photo || notes.manager?.photo || "";
+
+      const captain = notes.players.find(
+
+        p => p.is_captain ||
+
+        String(p.name || "").toLowerCase() ===
+
+        String(notes.captain_name || "").toLowerCase()
+
+      );
+
+      const playersHTML = notes.players.map(player => `
+
+        <div class="squad-player">
+
+          ${photo(player.photo) ?
+
+            `<img src="${photo(player.photo)}" alt="${safe(player.name)}">`
+
+            : ""}
+
+          <p>${safe(player.name)}</p>
+
+          ${player.is_captain ? "<small>CAPTAIN</small>" : ""}
+
+        </div>
+
+      `).join("");
+
+      return `
+
+        <div class="squad-team-card">
+
+          <p class="squad-tournament">
+
+            🏆 ${safe(tournament?.name || "Cricket Tournament")}
+
+          </p>
+
+          <div class="squad-team-header">
+
+            ${photo(notes.team_logo) ?
+
+              `<img src="${photo(notes.team_logo)}" alt="Team Logo">` : ""}
+
+            <h2>${safe(row.team_name || notes.team_name)}</h2>
+
+          </div>
+
+          <div class="squad-person">
+
+            <h3>TEAM MANAGER</h3>
+
+            ${photo(managerPhoto) ?
+
+              `<img src="${photo(managerPhoto)}" alt="Team Manager">` : ""}
+
+            <p>${safe(managerName)}</p>
+
+          </div>
+
+          ${captain ? `
+
+            <div class="squad-person">
+
+              <h3>TEAM CAPTAIN</h3>
+
+              ${photo(captain.photo) ?
+
+                `<img src="${photo(captain.photo)}" alt="Captain">` : ""}
+
+              <p>${safe(captain.name)}</p>
+
+            </div>
+
+          ` : ""}
+
+          <h3>PLAYERS (${notes.players.length})</h3>
+
+          <div class="squad-players">${playersHTML}</div>
+
+        </div>
+
+      `;
+
+    }).join("");
+
+  } catch (error) {
+
+    console.error("Squad loading error:", error);
+
+    container.innerHTML =
+
+      "<p>Squad could not be loaded. Please check the database connection.</p>";
+
+  }
+
+})();
+
+</script> 
 </body>
 
+  
 </html>
