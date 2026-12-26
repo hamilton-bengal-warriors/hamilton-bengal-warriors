@@ -425,10 +425,21 @@ ${notes.manager ? `
   </div>
 ` : ""}
 
-<div style="margin:15px 0;padding:15px;background:#29213d;border-radius:10px;">
-  <h3>Team Captain</h3>
-  <p><b>Name:</b> ${escapeHTML(notes.captain_name || "Not provided")}</p>
-</div>
+${(() => {
+  const captainPlayer = players.find(player => player.is_captain);
+
+  return `
+    <div style="margin:15px 0;padding:15px;background:#29213d;border-radius:10px;">
+      <h3>Team Captain</h3>
+      ${captainPlayer && imageURL(captainPlayer.photo) ? `
+        <img src="${imageURL(captainPlayer.photo)}"
+          alt="Team Captain"
+          style="width:120px;height:150px;object-fit:cover;border-radius:8px;">
+      ` : ""}
+      <p><b>Name:</b> ${escapeHTML(notes.captain_name || "Not provided")}</p>
+    </div>
+  `;
+})()}
             <h3>Players (${players.length})</h3>
 
             <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:12px">
