@@ -425,7 +425,9 @@ ${notes.manager ? `
   </div>
 ` : ""}
 
-${(() => {
+${["squad", "full_squad"].includes(
+  String(notes.registration_type || "").toLowerCase()
+) ? (() => {
   const captainPlayer = players.find(player => player.is_captain);
 
   return `
@@ -439,7 +441,7 @@ ${(() => {
       <p><b>Name:</b> ${escapeHTML(notes.captain_name || "Not provided")}</p>
     </div>
   `;
-})()}
+})() : ""}
             <h3>Players (${players.length})</h3>
 
             <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:12px">
