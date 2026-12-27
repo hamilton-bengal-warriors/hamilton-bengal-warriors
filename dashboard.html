@@ -24,11 +24,15 @@ h1{color:#f5c542;margin:0;font-size:25px}
 
 main{max-width:1200px;margin:25px auto;padding:15px}
 
-button,select{padding:12px;border:0;border-radius:7px;cursor:pointer;font-weight:bold}
+button,select,input{padding:12px;border:0;border-radius:7px;font-weight:bold}
 
-button{background:#d71920;color:white}
+button{background:#d71920;color:white;cursor:pointer}
 
-select{background:#292932;color:white}
+button:disabled{opacity:.5;cursor:not-allowed}
+
+select,input{background:#292932;color:white;max-width:100%}
+
+input[type=file]{width:100%;font-weight:normal}
 
 .layout{display:grid;grid-template-columns:230px 1fr;gap:18px}
 
@@ -58,11 +62,39 @@ h2{color:#f5c542}
 
 .muted{color:#bbb;line-height:1.6}
 
+.record img{max-width:100%}
+
+.edit-button{background:#b88b18;color:#111;margin:8px 0}
+
+.danger-button{background:#555;margin:5px}
+
+.modal-backdrop{position:fixed;inset:0;background:#000d;z-index:1000;display:none;overflow-y:auto;padding:15px}
+
+.modal{background:#202027;border:1px solid #777;border-radius:14px;max-width:760px;width:100%;margin:20px auto;padding:20px}
+
+.modal h2,.modal h3{color:#f5c542}
+
+.modal label{display:block;margin:12px 0 6px;font-weight:bold}
+
+.modal input[type=text],.modal input[type=email],.modal select{width:100%;margin-bottom:8px}
+
+.player-edit{background:#303039;border:1px solid #555;padding:14px;border-radius:10px;margin:12px 0}
+
+.player-edit img,.preview{width:90px;height:110px;object-fit:cover;border-radius:7px;background:#fff;margin:8px 0}
+
+.modal-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}
+
+.secondary{background:#555}
+
+.small-note{font-size:13px;color:#bbb;line-height:1.5}
+
 @media(max-width:700px){
 
-.layout{grid-template-columns:1fr}
+ .layout{grid-template-columns:1fr}
 
-nav{grid-template-columns:repeat(2,1fr)}
+ nav{grid-template-columns:repeat(2,1fr)}
+
+ .modal{padding:14px;margin:5px auto}
 
 }
 
@@ -162,21 +194,59 @@ nav{grid-template-columns:repeat(2,1fr)}
 
 </main>
 
+<!-- EDIT SQUAD MODAL -->
+
+<div class="modal-backdrop" id="editModal">
+
+<div class="modal">
+
+<h2>Edit Team Squad</h2>
+
+<p class="muted" id="editTeamName"></p>
+
+<div id="editForm"></div>
+
+<div class="modal-actions">
+
+<button id="addPlayerButton" type="button">+ Add Player</button>
+
+<button id="saveSquadButton" type="button">Save Changes</button>
+
+<button id="closeEditButton" type="button" class="secondary">Cancel</button>
+
+</div>
+
+<p class="small-note">
+
+Cricket maximum: 20 players. Football maximum: 15 players.
+
+Badminton maximum: 4 players. Captain must be one of the players.
+
+</p>
+
+<p id="editMessage" class="small-note"></p>
+
+</div>
+
+</div>
+
 <script>
 
 const SUPABASE_URL="https://zcmittelzvkgheruzuoj.supabase.co";
 
-// এখানে আপনার বর্তমান Publishable Key বসাবেন।
+// আপনার বর্তমান Publishable Key
 
 const SUPABASE_PUBLISHABLE_KEY="sb_publishable_1-FLXWD_2rPjuDb_b2NSrw_jmtO6f9c";
 
 const ADMIN_EMAIL="hamiltonbw2018@gmail.com";
 
+const STORAGE_BUCKET="team-media";
+
 const db=window.supabase.createClient(
 
-SUPABASE_URL,
+ SUPABASE_URL,
 
-SUPABASE_PUBLISHABLE_KEY
+ SUPABASE_PUBLISHABLE_KEY
 
 );
 
@@ -186,431 +256,1011 @@ let active="overview";
 
 let cache={};
 
+let editingRegistration=null;
+
+let editingNotes={};
+
+let editingPlayers=[];
+
 const titles={
 
-teams:"Team Management",
+ teams:"Team Management",
 
-players:"Player Management",
+ players:"Player Management",
 
-registrations:"Team Registrations",
+ registrations:"Team Registrations",
 
-tournaments:"Tournament Management",
+ tournaments:"Tournament Management",
 
-fixtures:"Fixtures & Results",
+ fixtures:"Fixtures & Results",
 
-rules:"Rules Management",
+ rules:"Rules Management",
 
-gallery:"Gallery Management",
+ gallery:"Gallery Management",
 
-officials:"Officials Management",
+ officials:"Officials Management",
 
-payments:"Payment Management",
+ payments:"Payment Management",
 
-announcements:"Announcements"
+ announcements:"Announcements"
 
 };
 
 function escapeHTML(value){
 
-return String(value??"").replace(/[&<>"']/g,c=>({
+ return String(value??"").replace(/[&<>"']/g,c=>({
 
-"&":"&amp;",
+  "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
 
-"<":"&lt;",
+ }[c]));
 
-">":"&gt;",
+}
 
-'"':"&quot;",
+function parseNotes(row){
 
-"'":"&#39;"
+ try{
 
-}[c]));
+  return typeof row.notes==="string"
+
+   ? JSON.parse(row.notes||"{}")
+
+   : (row.notes||{});
+
+ }catch(e){
+
+  return {};
+
+ }
+
+}
+
+function safeImage(url){
+
+ return typeof url==="string" &&
+
+  (url.startsWith("https://") || url.startsWith("http://"))
+
+  ? escapeHTML(url) : "";
+
+}
+
+function playerLimit(sportName){
+
+ const s=String(sportName||"").toLowerCase();
+
+ if(s==="cricket") return 20;
+
+ if(s==="football") return 15;
+
+ if(s==="badminton") return 4;
+
+ return 20;
 
 }
 
 async function checkAdmin(){
 
-const {data,error}=await db.auth.getSession();
+ const {data,error}=await db.auth.getSession();
 
-if(error || !data.session ||
+ if(error || !data.session ||
 
-data.session.user.email?.toLowerCase()!==ADMIN_EMAIL.toLowerCase()){
+ data.session.user.email?.toLowerCase()!==ADMIN_EMAIL.toLowerCase()){
 
-location.replace("admin.html");
+  location.replace("admin.html");
 
-return false;
+  return false;
 
-}
+ }
 
-document.getElementById("status").textContent=
+ document.getElementById("status").textContent=
 
-"Signed in as "+data.session.user.email;
+  "Signed in as "+data.session.user.email;
 
-return true;
+ return true;
 
 }
 
 async function getRecords(table){
 
-if(cache[table]) return cache[table];
+ if(cache[table]) return cache[table];
 
-const {data,error}=await db.from(table).select("*").limit(100);
+ const {data,error}=await db.from(table).select("*").limit(100);
 
-if(error) throw error;
+ if(error) throw error;
 
-cache[table]=data||[];
+ cache[table]=data||[];
 
-return cache[table];
+ return cache[table];
 
 }
 
 function filterRecords(rows){
 
-if(sport==="all") return rows;
+ if(sport==="all") return rows;
 
-return rows.filter(row=>
+ return rows.filter(row=>
 
-!row.sport || String(row.sport).toLowerCase()===sport
+  !row.sport || String(row.sport).toLowerCase()===sport
 
-);
+ );
 
 }
 
 async function updateCounts(){
 
-const items=[
+ const items=[
 
-["teams","teamsCount"],
+  ["teams","teamsCount"],
 
-["players","playersCount"],
+  ["players","playersCount"],
 
-["tournaments","tournamentsCount"],
+  ["tournaments","tournamentsCount"],
 
-["fixtures","fixturesCount"],
+  ["fixtures","fixturesCount"],
 
-["registrations","registrationsCount"]
+  ["registrations","registrationsCount"]
 
-];
+ ];
 
-for(const [table,id] of items){
+ for(const [table,id] of items){
 
-try{
+  try{
 
-const rows=filterRecords(await getRecords(table));
+   const rows=filterRecords(await getRecords(table));
 
-document.getElementById(id).textContent=rows.length;
+   document.getElementById(id).textContent=rows.length;
 
-}catch(error){
+  }catch(error){
 
-document.getElementById(id).textContent="—";
+   document.getElementById(id).textContent="—";
 
-}
+  }
 
-}
+ }
 
 }
 
 function showOverview(){
 
-document.getElementById("sectionTitle").textContent="Overview";
+ document.getElementById("sectionTitle").textContent="Overview";
 
-document.getElementById("sectionBody").innerHTML=`
+ document.getElementById("sectionBody").innerHTML=`
 
-<p>One Central Management System for all three sports.</p>
+ <p>One Central Management System for all three sports.</p>
 
-<div class="notice">
+ <div class="notice">
 
-Select a management section from the left menu.
+ Select a management section from the left menu.
 
-Choose All Sports or a specific sport above.
+ Choose All Sports or a specific sport above.
 
-</div>
+ </div>
 
-<p class="muted">
-
-This dashboard is connected to the shared Supabase database.
-
-</p>`;
+ <p class="muted">This dashboard is connected to the shared Supabase database.</p>`;
 
 }
+
+/* ---------------- EDIT SQUAD ---------------- */
+
+function openEditSquad(row,notes){
+
+ editingRegistration=row;
+
+ editingNotes=JSON.parse(JSON.stringify(notes||{}));
+
+ editingPlayers=Array.isArray(editingNotes.players)
+
+  ? editingNotes.players.map(p=>({...p}))
+
+  : [];
+
+ const sportName=String(editingNotes.sport||row.sport||"").toLowerCase();
+
+ document.getElementById("editTeamName").textContent=
+
+  (row.team_name||"Team")+" | "+sportName.toUpperCase();
+
+ document.getElementById("editMessage").textContent="";
+
+ renderEditForm();
+
+ document.getElementById("editModal").style.display="block";
+
+}
+
+function renderEditForm(){
+
+ const form=document.getElementById("editForm");
+
+ const manager=editingNotes.manager||{};
+
+ const logo=safeImage(editingNotes.team_logo);
+
+ const managerPhoto=safeImage(manager.photo);
+
+ form.innerHTML=`
+
+ <h3>Team Information</h3>
+
+ <label>Team Name</label>
+
+ <input type="text" id="editTeamNameInput"
+
+  value="${escapeHTML(editingRegistration.team_name||"")}">
+
+ <label>Team Logo</label>
+
+ ${logo?`<img class="preview" src="${logo}" alt="Team Logo">`:""}
+
+ <input type="file" id="teamLogoFile" accept="image/*">
+
+ <h3>Team Manager</h3>
+
+ <label>Manager Name</label>
+
+ <input type="text" id="managerName"
+
+  value="${escapeHTML(manager.name||"")}">
+
+ <label>Manager Photo</label>
+
+ ${managerPhoto?`<img class="preview" src="${managerPhoto}" alt="Manager">`:""}
+
+ <input type="file" id="managerPhotoFile" accept="image/*">
+
+ <h3>Players (${editingPlayers.length})</h3>
+
+ <div id="playersEditor"></div>
+
+ `;
+
+ renderPlayersEditor();
+
+}
+
+function renderPlayersEditor(){
+
+ const container=document.getElementById("playersEditor");
+
+ if(!editingPlayers.length){
+
+  container.innerHTML='<p class="muted">No players added yet.</p>';
+
+  return;
+
+ }
+
+ container.innerHTML=editingPlayers.map((player,index)=>`
+
+ <div class="player-edit" data-player-index="${index}">
+
+  <h4>Player ${index+1} ${player.is_captain?' - CAPTAIN':''}</h4>
+
+  ${safeImage(player.photo)?
+
+   `<img src="${safeImage(player.photo)}" alt="Player photo">`:""}
+
+  <label>Player Name</label>
+
+  <input type="text" class="player-name"
+
+   value="${escapeHTML(player.name||"")}"
+
+   data-index="${index}">
+
+  <label>Player Photo</label>
+
+  <input type="file" class="player-photo"
+
+   accept="image/*" data-index="${index}">
+
+  <label>
+
+   <input type="radio" name="captainChoice"
+
+    value="${index}" ${player.is_captain?"checked":""}>
+
+   Make Captain
+
+  </label>
+
+  <button type="button" class="danger-button remove-player"
+
+   data-index="${index}">Remove Player</button>
+
+ </div>
+
+ `).join("");
+
+}
+
+document.getElementById("playersEditor").addEventListener("input",event=>{
+
+ if(event.target.classList.contains("player-name")){
+
+  const i=Number(event.target.dataset.index);
+
+  if(editingPlayers[i]) editingPlayers[i].name=event.target.value;
+
+ }
+
+});
+
+document.getElementById("playersEditor").addEventListener("change",event=>{
+
+ if(event.target.name==="captainChoice"){
+
+  const selected=Number(event.target.value);
+
+  editingPlayers.forEach((p,i)=>p.is_captain=(i===selected));
+
+  renderPlayersEditor();
+
+ }
+
+});
+
+document.getElementById("playersEditor").addEventListener("click",event=>{
+
+ if(event.target.classList.contains("remove-player")){
+
+  const i=Number(event.target.dataset.index);
+
+  if(!confirm("Remove this player?")) return;
+
+  editingPlayers.splice(i,1);
+
+  // If the captain was removed, clear captain selection.
+
+  if(!editingPlayers.some(p=>p.is_captain) && editingPlayers.length){
+
+   editingPlayers[0].is_captain=true;
+
+  }
+
+  renderPlayersEditor();
+
+ }
+
+});
+
+document.getElementById("addPlayerButton").addEventListener("click",()=>{
+
+ const s=String(editingNotes.sport||editingRegistration.sport||"").toLowerCase();
+
+ const limit=playerLimit(s);
+
+ if(editingPlayers.length>=limit){
+
+  alert("Maximum "+limit+" players allowed for "+s+".");
+
+  return;
+
+ }
+
+ editingPlayers.push({
+
+  name:"",
+
+  photo:"",
+
+  is_captain:editingPlayers.length===0
+
+ });
+
+ renderPlayersEditor();
+
+});
+
+document.getElementById("closeEditButton").addEventListener("click",()=>{
+
+ document.getElementById("editModal").style.display="none";
+
+ editingRegistration=null;
+
+});
+
+document.getElementById("editModal").addEventListener("click",event=>{
+
+ if(event.target.id==="editModal"){
+
+  document.getElementById("editModal").style.display="none";
+
+  editingRegistration=null;
+
+ }
+
+});
+
+/* Upload image to Supabase Storage */
+
+async function uploadImage(file,folder){
+
+ if(!file) return null;
+
+ if(!file.type.startsWith("image/")){
+
+  throw new Error("Please select an image file.");
+
+ }
+
+ const extension=(file.name.split(".").pop()||"jpg")
+
+  .replace(/[^a-zA-Z0-9]/g,"");
+
+ const fileName=
+
+  folder+"/"+Date.now()+"_"+Math.random().toString(36).slice(2,9)+"."+extension;
+
+ const {data,error}=await db.storage
+
+  .from(STORAGE_BUCKET)
+
+  .upload(fileName,file,{
+
+   upsert:false,
+
+   contentType:file.type
+
+  });
+
+ if(error) throw error;
+
+ const {data:publicData}=db.storage
+
+  .from(STORAGE_BUCKET)
+
+  .getPublicUrl(data.path);
+
+ return publicData.publicUrl;
+
+}
+
+/* Save notes. Supports JSONB or text notes columns. */
+
+async function saveRegistrationNotes(id,notes){
+
+ let result=await db.from("registrations")
+
+  .update({notes:notes})
+
+  .eq("id",id);
+
+ if(result.error){
+
+  result=await db.from("registrations")
+
+   .update({notes:JSON.stringify(notes)})
+
+   .eq("id",id);
+
+ }
+
+ if(result.error) throw result.error;
+
+}
+
+document.getElementById("saveSquadButton").addEventListener("click",async()=>{
+
+ if(!editingRegistration) return;
+
+ const saveButton=document.getElementById("saveSquadButton");
+
+ const message=document.getElementById("editMessage");
+
+ saveButton.disabled=true;
+
+ message.textContent="Saving changes...";
+
+ try{
+
+  const notes=JSON.parse(JSON.stringify(editingNotes));
+
+  const newTeamName=document.getElementById("editTeamNameInput").value.trim();
+
+  if(!newTeamName) throw new Error("Team Name is required.");
+
+  const s=String(notes.sport||editingRegistration.sport||"").toLowerCase();
+
+  const limit=playerLimit(s);
+
+  if(editingPlayers.length>limit){
+
+   throw new Error("Maximum "+limit+" players allowed.");
+
+  }
+
+  if(editingPlayers.some(p=>!String(p.name||"").trim())){
+
+   throw new Error("Please enter a name for every player.");
+
+  }
+
+  if(editingPlayers.length && !editingPlayers.some(p=>p.is_captain)){
+
+   throw new Error("Please select a Captain.");
+
+  }
+
+  // Team logo upload
+
+  const logoFile=document.getElementById("teamLogoFile").files[0];
+
+  if(logoFile){
+
+   message.textContent="Uploading team logo...";
+
+   notes.team_logo=await uploadImage(logoFile,"team-logos");
+
+  }
+
+  // Manager details
+
+  const managerName=document.getElementById("managerName").value.trim();
+
+  const managerFile=document.getElementById("managerPhotoFile").files[0];
+
+  notes.manager=notes.manager||{};
+
+  notes.manager.name=managerName;
+
+  if(managerFile){
+
+   message.textContent="Uploading manager photo...";
+
+   notes.manager.photo=await uploadImage(managerFile,"managers");
+
+  }
+
+  // Player photos
+
+  const playerFiles=[...document.querySelectorAll(".player-photo")];
+
+  for(const input of playerFiles){
+
+   const index=Number(input.dataset.index);
+
+   const file=input.files[0];
+
+   if(file){
+
+    message.textContent="Uploading player photo "+(index+1)+"...";
+
+    editingPlayers[index].photo=
+
+     await uploadImage(file,"players");
+
+   }
+
+  }
+
+  notes.players=editingPlayers.map(p=>({
+
+   ...p,
+
+   name:String(p.name||"").trim(),
+
+   is_captain:!!p.is_captain
+
+  }));
+
+  const captain=notes.players.find(p=>p.is_captain);
+
+  notes.captain_name=captain?captain.name:"";
+
+  message.textContent="Updating Supabase registration...";
+
+  // Save team name and notes together
+
+  const {error:teamError}=await db.from("registrations")
+
+   .update({team_name:newTeamName})
+
+   .eq("id",editingRegistration.id);
+
+  if(teamError) throw teamError;
+
+  await saveRegistrationNotes(editingRegistration.id,notes);
+
+  delete cache.registrations;
+
+  message.textContent="Squad updated successfully!";
+
+  alert("Squad updated successfully!");
+
+  document.getElementById("editModal").style.display="none";
+
+  editingRegistration=null;
+
+  await showSection();
+
+  await updateCounts();
+
+ }catch(error){
+
+  console.error(error);
+
+  message.textContent="Error: "+error.message;
+
+  alert("Could not save changes:\n"+error.message+
+
+   "\n\nCheck Supabase permissions and try again.");
+
+ }finally{
+
+  saveButton.disabled=false;
+
+ }
+
+});
+
+/* ---------------- DASHBOARD SECTIONS ---------------- */
 
 async function showSection(){
 
-  const title = document.getElementById("sectionTitle");
-  const body = document.getElementById("sectionBody");
+ const title=document.getElementById("sectionTitle");
 
-  if(active === "overview"){
-    showOverview();
+ const body=document.getElementById("sectionBody");
+
+ if(active==="overview"){
+
+  showOverview();
+
+  return;
+
+ }
+
+ title.textContent=titles[active];
+
+ body.textContent="Loading records...";
+
+ try{
+
+  const rows=await getRecords(active);
+
+  if(active==="registrations"){
+
+   const filtered=rows.filter(row=>{
+
+    if(sport==="all") return true;
+
+    const notes=parseNotes(row);
+
+    return String(notes.sport||row.sport||"").toLowerCase()===sport;
+
+   });
+
+   if(!filtered.length){
+
+    body.innerHTML='<p class="muted">No registrations found.</p>';
+
     return;
-  }
 
-  title.textContent = titles[active];
-  body.textContent = "Loading records...";
+   }
 
-  try {
-    const rows = await getRecords(active);
+   body.innerHTML=filtered.map((row,index)=>{
 
-    if(active === "registrations"){
+    const notes=parseNotes(row);
 
-      const filtered = rows.filter(row => {
-        if(sport === "all") return true;
+    const logo=safeImage(notes.team_logo);
 
-        let notes = {};
-        try {
-          notes = typeof row.notes === "string"
-            ? JSON.parse(row.notes || "{}")
-            : (row.notes || {});
-        } catch(e) {}
+    const players=Array.isArray(notes.players)?notes.players:[];
 
-        return String(notes.sport || row.sport || "")
-          .toLowerCase() === sport;
-      });
+    const manager=notes.manager||{};
 
-      if(!filtered.length){
-        body.innerHTML = '<p class="muted">No registrations found.</p>';
-        return;
+    const status=String(row.status||"pending").toLowerCase();
+
+    const typeLabels={
+
+     hbw:"HWB PLAYER REGISTRATION",
+
+     tournament_team:"TOURNAMENT TEAM REGISTRATION",
+
+     other:"TOURNAMENT TEAM REGISTRATION",
+
+     full_squad:"FULL SQUAD SUBMISSION",
+
+     squad:"FULL SQUAD SUBMISSION"
+
+    };
+
+    return `
+
+    <div class="record">
+
+     <h3>Registration ${index+1}</h3>
+
+     <p><b>Registration Type:</b>
+
+      ${escapeHTML(typeLabels[String(notes.registration_type||"").toLowerCase()]
+
+       ||notes.registration_type_label||notes.registration_type||"")}
+
+     </p>
+
+     <p><b>Sport:</b> ${escapeHTML(notes.sport||row.sport||"—")}</p>
+
+     <p><b>Team Name:</b> ${escapeHTML(row.team_name)}</p>
+
+     <p><b>Contact Name:</b> ${escapeHTML(row.contact_name)}</p>
+
+     <p><b>Email:</b> ${escapeHTML(row.email)}</p>
+
+     <p><b>Phone:</b> ${escapeHTML(row.phone)}</p>
+
+     ${logo?`<p><b>Team Logo:</b></p>
+
+      <img src="${logo}" alt="Team Logo"
+
+       style="width:100px;height:100px;object-fit:contain">`:""}
+
+     ${manager.name||manager.photo?`
+
+      <div style="margin:15px 0;padding:15px;background:#29213d;border-radius:10px">
+
+       <h3>Team Manager</h3>
+
+       ${safeImage(manager.photo)?`<img src="${safeImage(manager.photo)}"
+
+        style="width:120px;height:150px;object-fit:cover;border-radius:8px">`:""}
+
+       <p><b>Name:</b> ${escapeHTML(manager.name||"Not provided")}</p>
+
+      </div>`:""}
+
+     ${players.length?`
+
+      <div style="margin:15px 0;padding:15px;background:#29213d;border-radius:10px">
+
+       <h3>Team Captain</h3>
+
+       <p><b>Name:</b> ${escapeHTML(
+
+        players.find(p=>p.is_captain)?.name||notes.captain_name||"Not provided"
+
+       )}</p>
+
+      </div>`:""}
+
+     <h3>Players (${players.length})</h3>
+
+     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:12px">
+
+      ${players.map(player=>`
+
+       <div>
+
+        ${safeImage(player.photo)?`
+
+         <img src="${safeImage(player.photo)}" alt="Player"
+
+          style="width:120px;height:150px;object-fit:contain;border-radius:8px;background:#fff">`:""}
+
+        <p>${escapeHTML(player.name||"Unnamed Player")}
+
+         ${player.is_captain?" ★ Captain":""}</p>
+
+       </div>
+
+      `).join("")}
+
+     </div>
+
+     <p><b>Status:</b> ${escapeHTML(status)}</p>
+
+     <button class="edit-button" data-edit-registration="${escapeHTML(row.id)}">
+
+      Edit Squad
+
+     </button>
+
+     ${status==="pending"?`
+
+      <button data-registration-action="approved"
+
+       data-registration-id="${escapeHTML(row.id)}">Approve</button>
+
+      <button data-registration-action="rejected"
+
+       data-registration-id="${escapeHTML(row.id)}"
+
+       style="background:#555;margin-left:8px">Reject</button>
+
+     `:status==="approved"?`
+
+      <button data-registration-action="delete"
+
+       data-registration-id="${escapeHTML(row.id)}"
+
+       style="background:#b00020;margin-top:10px">Delete Registration</button>
+
+     `:""}
+
+    </div>`;
+
+   }).join("");
+
+   // Edit Squad buttons
+
+   body.querySelectorAll("[data-edit-registration]").forEach(button=>{
+
+    button.addEventListener("click",()=>{
+
+     const row=filtered.find(r=>String(r.id)===button.dataset.editRegistration);
+
+     if(row) openEditSquad(row,parseNotes(row));
+
+    });
+
+   });
+
+   // Approve / Reject / Delete buttons
+
+   body.querySelectorAll("[data-registration-action]").forEach(button=>{
+
+    button.addEventListener("click",async()=>{
+
+     const id=button.dataset.registrationId;
+
+     const action=button.dataset.registrationAction;
+
+     if(action==="delete"){
+
+      if(!confirm("Are you sure you want to permanently delete this registration?")) return;
+
+      button.disabled=true;
+
+      const {error}=await db.from("registrations").delete().eq("id",id);
+
+      if(error){
+
+       alert("Delete failed: "+error.message);
+
+       button.disabled=false;
+
+       return;
+
       }
 
-      body.innerHTML = filtered.map((row,index) => {
+      delete cache.registrations;
 
-        let notes = {};
-        try {
-          notes = typeof row.notes === "string"
-            ? JSON.parse(row.notes || "{}")
-            : (row.notes || {});
-        } catch(e) {}
+      await showSection();
 
-        const logo = notes.team_logo;
-        const players = Array.isArray(notes.players) ? notes.players : [];
+      await updateCounts();
 
-        const imageURL = url =>
-          typeof url === "string" && url.startsWith("https://")
-            ? escapeHTML(url) : "";
-
-        return `
-          <div class="record">
-            <h3>Registration ${index + 1}</h3>
-
-            <p><b>Registration Type:</b></p>
-${escapeHTML(({
-  hbw: "HWB PLAYER REGISTRATION",
-  tournament_team: "TOURNAMENT TEAM REGISTRATION",
-  other: "TOURNAMENT TEAM REGISTRATION",
-  full_squad: "FULL SQUAD SUBMISSION"
-})[String(notes.registration_type || "").toLowerCase()] || notes.registration_type_label || notes.registration_type || "")}
-            </p>
-
-            <p><b>Sport:</b>
-              ${escapeHTML(notes.sport || row.sport || "—")}
-            </p>
-
-            <p><b>Team Name:</b> ${escapeHTML(row.team_name)}</p>
-            <p><b>Contact Name:</b> ${escapeHTML(row.contact_name)}</p>
-            <p><b>Email:</b> ${escapeHTML(row.email)}</p>
-            <p><b>Phone:</b> ${escapeHTML(row.phone)}</p>
-
-            ${imageURL(logo) ? `
-              <p><b>Team Logo:</b></p>
-              <img src="${imageURL(logo)}" alt="Team Logo"
-                style="width:100px;height:100px;object-fit:contain">
-            ` : ""}
-${notes.manager ? `
-  <div style="margin:15px 0;padding:15px;background:#29213d;border-radius:10px;">
-    <h3>Team Manager</h3>
-    ${imageURL(notes.manager.photo) ? `
-      <img src="${imageURL(notes.manager.photo)}"
-        alt="Team Manager"
-        style="width:120px;height:150px;object-fit:cover;border-radius:8px;">
-    ` : ""}
-    <p><b>Name:</b> ${escapeHTML(notes.manager.name || "Not provided")}</p>
-  </div>
-` : ""}
-
-${["squad", "full_squad"].includes(
-  String(notes.registration_type || "").toLowerCase()
-) ? (() => {
-  const captainPlayer = players.find(player => player.is_captain);
-
-  return `
-    <div style="margin:15px 0;padding:15px;background:#29213d;border-radius:10px;">
-      <h3>Team Captain</h3>
-      ${captainPlayer && imageURL(captainPlayer.photo) ? `
-        <img src="${imageURL(captainPlayer.photo)}"
-          alt="Team Captain"
-          style="width:120px;height:150px;object-fit:cover;border-radius:8px;">
-      ` : ""}
-      <p><b>Name:</b> ${escapeHTML(notes.captain_name || "Not provided")}</p>
-    </div>
-  `;
-})() : ""}
-            <h3>Players (${players.length})</h3>
-
-            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:12px">
-              ${players.map(player => `
-                <div>
-                  ${imageURL(player.photo) ? `
-                    <img src="${imageURL(player.photo)}"
-                      alt="Player"
-                      style="width:120px;height:150px;object-fit:contain;border-radius:8px;background:#fff">
-                  ` : ""}
-                  <p>${escapeHTML(player.name || "Unnamed Player")}</p>
-                </div>
-              `).join("")}
-            </div>
-
-            <p><b>Status:</b> ${escapeHTML(row.status || "pending")}</p>
-
-            ${String(row.status || "pending").toLowerCase() === "pending" ? `
-<button data-registration-action="approved"
-  data-registration-id="${escapeHTML(row.id)}">
-  Approve
-</button>
-
-<button data-registration-action="rejected"
-  data-registration-id="${escapeHTML(row.id)}"
-  style="background:#555;margin-left:8px">
-  Reject
-</button>
-` : String(row.status || "").toLowerCase() === "approved" ? `
-<button data-registration-action="delete"
-  data-registration-id="${escapeHTML(row.id)}"
-  style="background:#b00020;margin-top:10px">
-  Delete Registration
-</button>
-` : ""}
-          </div>
-        `;
-      }).join("");
-
-      body.querySelectorAll("[data-registration-action]").forEach(button => {
-        button.addEventListener("click", async () => {
-          const id = button.dataset.registrationId;
-          const status = button.dataset.registrationAction;
-if (status === "delete") {
-  if (!confirm("Are you sure you want to permanently delete this registration?")) return;
-
-  button.disabled = true;
-
-  const { error } = await db
-    .from("registrations")
-    .delete()
-    .eq("id", id);
-
-  if (error) {
-    alert("Delete failed: " + error.message);
-    button.disabled = false;
-    return;
-  }
-
-  delete cache.registrations;
-  await showSection();
-  await updateCounts();
-  alert("Registration deleted successfully.");
-  return;
-}
-          if(!confirm("Change registration status to " + status + "?")) return;
-
-          button.disabled = true;
-
-          const {error} = await db
-            .from("registrations")
-            .update({status: status})
-            .eq("id", id);
-
-          if(error){
-            alert("Update failed: " + error.message);
-            button.disabled = false;
-            return;
-          }
-
-          delete cache.registrations;
-          await showSection();
-          await updateCounts();
-          alert("Registration " + status + " successfully.");
-        });
-      });
+      alert("Registration deleted successfully.");
 
       return;
-    }
 
-    const filteredRows = filterRecords(rows);
+     }
 
-    if(!filteredRows.length){
-      body.innerHTML = '<p class="muted">No records found.</p>';
+     if(!confirm("Change registration status to "+action+"?")) return;
+
+     button.disabled=true;
+
+     const {error}=await db.from("registrations")
+
+      .update({status:action}).eq("id",id);
+
+     if(error){
+
+      alert("Update failed: "+error.message);
+
+      button.disabled=false;
+
       return;
-    }
 
-    body.innerHTML = filteredRows.map((row,index) => {
-      const fields = Object.entries(row).filter(([key,value]) =>
-        value !== null && value !== "" &&
-        !["id","created_at","updated_at"].includes(key)
-      );
+     }
 
-      return `<div class="record">
-        <b>Record ${index + 1}</b>
-        ${fields.map(([key,value]) =>
-          `<p><b>${escapeHTML(key.replaceAll("_"," "))}:</b>
-          ${escapeHTML(typeof value === "object" ? JSON.stringify(value) : value)}</p>`
-        ).join("")}
-      </div>`;
-    }).join("");
+     delete cache.registrations;
 
-  } catch(error) {
-    body.innerHTML =
-      '<div class="notice">Database access error: ' +
-      escapeHTML(error.message) + '</div>';
+     await showSection();
+
+     await updateCounts();
+
+     alert("Registration "+action+" successfully.");
+
+    });
+
+   });
+
+   return;
+
   }
+
+  const filteredRows=filterRecords(rows);
+
+  if(!filteredRows.length){
+
+   body.innerHTML='<p class="muted">No records found.</p>';
+
+   return;
+
+  }
+
+  body.innerHTML=filteredRows.map((row,index)=>{
+
+   const fields=Object.entries(row).filter(([key,value])=>
+
+    value!==null&&value!==""&&
+
+    !["id","created_at","updated_at"].includes(key)
+
+   );
+
+   return `<div class="record">
+
+    <b>Record ${index+1}</b>
+
+    ${fields.map(([key,value])=>
+
+     `<p><b>${escapeHTML(key.replaceAll("_"," "))}:</b>
+
+      ${escapeHTML(typeof value==="object"?JSON.stringify(value):value)}</p>`
+
+    ).join("")}
+
+   </div>`;
+
+  }).join("");
+
+ }catch(error){
+
+  body.innerHTML='<div class="notice">Database access error: '+
+
+   escapeHTML(error.message)+'</div>';
+
+ }
+
 }
+
+/* Navigation */
 
 document.querySelectorAll("nav button").forEach(button=>{
 
-button.addEventListener("click",async()=>{
+ button.addEventListener("click",async()=>{
 
-document.querySelectorAll("nav button").forEach(b=>
+  document.querySelectorAll("nav button").forEach(b=>b.classList.remove("active"));
 
-b.classList.remove("active")
+  button.classList.add("active");
 
-);
+  active=button.dataset.table;
 
-button.classList.add("active");
+  await showSection();
 
-active=button.dataset.table;
-
-await showSection();
-
-});
+ });
 
 });
 
 document.getElementById("sport").addEventListener("change",async event=>{
 
-sport=event.target.value;
+ sport=event.target.value;
 
-cache={};
+ cache={};
 
-await updateCounts();
+ await updateCounts();
 
-await showSection();
+ await showSection();
 
 });
 
 document.getElementById("logout").addEventListener("click",async()=>{
 
-await db.auth.signOut();
+ await db.auth.signOut();
 
-location.replace("admin.html");
+ location.replace("admin.html");
 
 });
 
 (async()=>{
 
-if(await checkAdmin()){
+ if(await checkAdmin()){
 
-await updateCounts();
+  await updateCounts();
 
-showOverview();
+  showOverview();
 
-}
+ }
 
 })();
 
