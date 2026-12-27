@@ -574,7 +574,7 @@ function renderPlayersEditor(){
 
 }
 
-document.getElementById("playersEditor").addEventListener("input",event=>{
+document.getElementById("editForm").addEventListener("input",event=>{
 
  if(event.target.classList.contains("player-name")){
 
@@ -586,7 +586,7 @@ document.getElementById("playersEditor").addEventListener("input",event=>{
 
 });
 
-document.getElementById("playersEditor").addEventListener("change",event=>{
+document.getElementById("editForm").addEventListener("change",event=>{
 
  if(event.target.name==="captainChoice"){
 
@@ -600,7 +600,7 @@ document.getElementById("playersEditor").addEventListener("change",event=>{
 
 });
 
-document.getElementById("playersEditor").addEventListener("click",event=>{
+document.getElementById("editForm").addEventListener("click",event=>{
 
  if(event.target.classList.contains("remove-player")){
 
