@@ -90,11 +90,11 @@ h2{color:#f5c542}
 
 @media(max-width:700px){
 
- .layout{grid-template-columns:1fr}
+.layout{grid-template-columns:1fr}
 
- nav{grid-template-columns:repeat(2,1fr)}
+nav{grid-template-columns:repeat(2,1fr)}
 
- .modal{padding:14px;margin:5px auto}
+.modal{padding:14px;margin:5px auto}
 
 }
 
@@ -233,8 +233,6 @@ Badminton maximum: 4 players. Captain must be one of the players.
 <script>
 
 const SUPABASE_URL="https://zcmittelzvkgheruzuoj.supabase.co";
-
-// আপনার বর্তমান Publishable Key
 
 const SUPABASE_PUBLISHABLE_KEY="sb_publishable_1-FLXWD_2rPjuDb_b2NSrw_jmtO6f9c";
 
@@ -440,7 +438,7 @@ function showOverview(){
 
 }
 
-/* ---------------- EDIT SQUAD ---------------- */
+/* EDIT SQUAD */
 
 function openEditSquad(row,notes){
 
@@ -492,7 +490,7 @@ function renderEditForm(){
 
  ${logo?`<img class="preview" src="${logo}" alt="Team Logo">`:""}
 
- <input type="file" id="teamLogoFile" accept="image/*">
+ <input type="file" id="teamLogoFile" accept="image/jpeg,image/png,image/webp">
 
  <h3>Team Manager</h3>
 
@@ -506,7 +504,7 @@ function renderEditForm(){
 
  ${managerPhoto?`<img class="preview" src="${managerPhoto}" alt="Manager">`:""}
 
- <input type="file" id="managerPhotoFile" accept="image/*">
+ <input type="file" id="managerPhotoFile" accept="image/jpeg,image/png,image/webp">
 
  <h3>Players (${editingPlayers.length})</h3>
 
@@ -552,7 +550,7 @@ function renderPlayersEditor(){
 
   <input type="file" class="player-photo"
 
-   accept="image/*" data-index="${index}">
+   accept="image/jpeg,image/png,image/webp" data-index="${index}">
 
   <label>
 
@@ -609,8 +607,6 @@ document.getElementById("editForm").addEventListener("click",event=>{
   if(!confirm("Remove this player?")) return;
 
   editingPlayers.splice(i,1);
-
-  // If the captain was removed, clear captain selection.
 
   if(!editingPlayers.some(p=>p.is_captain) && editingPlayers.length){
 
@@ -672,15 +668,23 @@ document.getElementById("editModal").addEventListener("click",event=>{
 
 });
 
-/* Upload image to Supabase Storage */
+/* SUPABASE IMAGE UPLOAD */
 
 async function uploadImage(file,folder){
 
  if(!file) return null;
 
- if(!file.type.startsWith("image/")){
+ const allowed=["image/jpeg","image/png","image/webp"];
 
-  throw new Error("Please select an image file.");
+ if(!allowed.includes(file.type)){
+
+  throw new Error("Only JPG, PNG or WEBP images are allowed.");
+
+ }
+
+ if(file.size>5*1024*1024){
+
+  throw new Error("Each image must be smaller than 5 MB.");
 
  }
 
@@ -690,7 +694,7 @@ async function uploadImage(file,folder){
 
  const fileName=
 
-  folder+"/"+Date.now()+"_"+Math.random().toString(36).slice(2,9)+"."+extension;
+  folder+"/"+crypto.randomUUID()+"."+extension;
 
  const {data,error}=await db.storage
 
@@ -716,7 +720,7 @@ async function uploadImage(file,folder){
 
 }
 
-/* Save notes. Supports JSONB or text notes columns. */
+/* SAVE REGISTRATION NOTES */
 
 async function saveRegistrationNotes(id,notes){
 
@@ -756,7 +760,9 @@ document.getElementById("saveSquadButton").addEventListener("click",async()=>{
 
   const notes=JSON.parse(JSON.stringify(editingNotes));
 
-  const newTeamName=document.getElementById("editTeamNameInput").value.trim();
+  const newTeamName=
+
+   document.getElementById("editTeamNameInput").value.trim();
 
   if(!newTeamName) throw new Error("Team Name is required.");
 
@@ -782,7 +788,7 @@ document.getElementById("saveSquadButton").addEventListener("click",async()=>{
 
   }
 
-  // Team logo upload
+  /* Team logo */
 
   const logoFile=document.getElementById("teamLogoFile").files[0];
 
@@ -794,7 +800,7 @@ document.getElementById("saveSquadButton").addEventListener("click",async()=>{
 
   }
 
-  // Manager details
+  /* Manager details */
 
   const managerName=document.getElementById("managerName").value.trim();
 
@@ -808,11 +814,11 @@ document.getElementById("saveSquadButton").addEventListener("click",async()=>{
 
    message.textContent="Uploading manager photo...";
 
-   notes.manager.photo=await uploadImage(managerFile,"managers");
+   notes.manager.photo=await uploadImage(managerFile,"manager-photos");
 
   }
 
-  // Player photos
+  /* Player photos */
 
   const playerFiles=[...document.querySelectorAll(".player-photo")];
 
@@ -828,7 +834,7 @@ document.getElementById("saveSquadButton").addEventListener("click",async()=>{
 
     editingPlayers[index].photo=
 
-     await uploadImage(file,"players");
+     await uploadImage(file,"player-photos");
 
    }
 
@@ -849,8 +855,6 @@ document.getElementById("saveSquadButton").addEventListener("click",async()=>{
   notes.captain_name=captain?captain.name:"";
 
   message.textContent="Updating Supabase registration...";
-
-  // Save team name and notes together
 
   const {error:teamError}=await db.from("registrations")
 
@@ -894,7 +898,7 @@ document.getElementById("saveSquadButton").addEventListener("click",async()=>{
 
 });
 
-/* ---------------- DASHBOARD SECTIONS ---------------- */
+/* DASHBOARD SECTIONS */
 
 async function showSection(){
 
@@ -1080,8 +1084,6 @@ async function showSection(){
 
    }).join("");
 
-   // Edit Squad buttons
-
    body.querySelectorAll("[data-edit-registration]").forEach(button=>{
 
     button.addEventListener("click",()=>{
@@ -1093,8 +1095,6 @@ async function showSection(){
     });
 
    });
-
-   // Approve / Reject / Delete buttons
 
    body.querySelectorAll("[data-registration-action]").forEach(button=>{
 
@@ -1214,7 +1214,7 @@ async function showSection(){
 
 }
 
-/* Navigation */
+/* NAVIGATION */
 
 document.querySelectorAll("nav button").forEach(button=>{
 
