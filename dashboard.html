@@ -180,6 +180,8 @@ nav{grid-template-columns:repeat(2,1fr)}
 
 <button data-table="players">Player Management</button>
 
+<button data-table="hwbapplications">HWB Player Applications</button>
+
 <button data-table="registrations">Registrations</button>
 
 <button data-table="tournaments">Tournaments</button>
@@ -338,15 +340,27 @@ let editingRegistration=null,editingNotes={},editingPlayers=[];
 
 const titles={
 
-teams:"Team Management",players:"Player Management",
+teams:"Team Management",
 
-registrations:"Team Registrations",tournaments:"Tournament Management",
+players:"Player Management",
 
-fixtures:"Fixtures & Results",rules:"Rules Management",
+hwbapplications:"HWB Player Applications",
 
-gallery:"Gallery Management",officials:"Officials Management",
+registrations:"Team Registrations",
 
-payments:"Payment Management",announcements:"Announcements",
+tournaments:"Tournament Management",
+
+fixtures:"Fixtures & Results",
+
+rules:"Rules Management",
+
+gallery:"Gallery Management",
+
+officials:"Officials Management",
+
+payments:"Payment Management",
+
+announcements:"Announcements",
 
 sitecontent:"Website Content Management"
 
@@ -1248,8 +1262,6 @@ try{
 
 const old=rows.find(r=>String(r.id)===String(id));
 
-/* Create new gallery album */
-
 if(section==="gallery"&&!id){
 
 const groupId=crypto.randomUUID();
@@ -1291,8 +1303,6 @@ alert("Album created with "+files.length+" photos.");
 return;
 
 }
-
-/* Edit one photo and shared album information */
 
 if(section==="gallery"&&id){
 
@@ -1353,8 +1363,6 @@ alert("Album information updated.");
 return;
 
 }
-
-/* Other content */
 
 let imageUrl=old?.image_url||null;
 
@@ -1417,6 +1425,154 @@ const {data,error}=await db.from("site_content").select("*").order("sort_order",
 if(error)throw error;
 
 await renderSiteContent(data||[]);
+
+return;
+
+}
+
+if(active==="hwbapplications"){
+
+const {data,error}=await db.from("hwb_player_registrations").select("*").order("created_at",{ascending:false});
+
+if(error)throw error;
+
+const list=(data||[]).filter(matchesSport);
+
+const pending=list.filter(x=>x.status==="pending").length;
+
+const approved=list.filter(x=>x.status==="approved").length;
+
+const rejected=list.filter(x=>x.status==="rejected").length;
+
+let html=`<div class="stats">
+
+<div class="stat">Pending<strong>${pending}</strong></div>
+
+<div class="stat">Approved<strong>${approved}</strong></div>
+
+<div class="stat">Rejected<strong>${rejected}</strong></div>
+
+</div>`;
+
+html+=list.length?list.map(app=>`
+
+<div class="record">
+
+<h3>${esc(app.player_name)}</h3>
+
+${imgUrl(app.photo_url)?`<img class="preview" src="${imgUrl(app.photo_url)}" alt="Player photo">`:""}
+
+<p><b>Sport:</b> ${esc(app.sport)}</p>
+
+<p><b>Email:</b> ${esc(app.email)}</p>
+
+<p><b>Phone:</b> ${esc(app.phone)}</p>
+
+<p><b>Status:</b> ${esc(app.status)}</p>
+
+<p><b>Submitted:</b> ${esc(app.created_at)}</p>
+
+${app.status==="pending"?`
+
+<button data-approve="${esc(app.id)}">Approve & Add Player</button>
+
+<button class="secondary" data-reject="${esc(app.id)}">Reject</button>`:""}
+
+</div>`).join(""):'<p class="muted">No player applications found.</p>';
+
+$("sectionBody").innerHTML=html;
+
+document.querySelectorAll("[data-approve]").forEach(btn=>btn.onclick=async()=>{
+
+const id=btn.dataset.approve;
+
+if(!confirm("Approve this player and add to Player Management?"))return;
+
+btn.disabled=true;
+
+try{
+
+const {data:app,error:readError}=await db.from("hwb_player_registrations").select("*").eq("id",id).single();
+
+if(readError)throw readError;
+
+if(app.status!=="pending")throw Error("Application already reviewed.");
+
+const {data:existing,error:checkError}=await db.from("players").select("id").eq("source_registration_id",id).maybeSingle();
+
+if(checkError)throw checkError;
+
+if(!existing){
+
+const {error:insertError}=await db.from("players").insert({
+
+team_id:null,
+
+full_name:app.player_name,
+
+photo_url:app.photo_url,
+
+sport:app.sport,
+
+status:"published",
+
+source_registration_id:id
+
+});
+
+if(insertError)throw insertError;
+
+}
+
+const {error:updateError}=await db.from("hwb_player_registrations").update({
+
+status:"approved",
+
+reviewed_at:new Date().toISOString()
+
+}).eq("id",id);
+
+if(updateError)throw updateError;
+
+delete cache.players;
+
+await counts();
+
+await showSection();
+
+alert("Player approved and added successfully.");
+
+}catch(e){
+
+alert("Approval failed: "+e.message);
+
+btn.disabled=false;
+
+}
+
+});
+
+document.querySelectorAll("[data-reject]").forEach(btn=>btn.onclick=async()=>{
+
+const id=btn.dataset.reject;
+
+if(!confirm("Reject this application?"))return;
+
+btn.disabled=true;
+
+const {error}=await db.from("hwb_player_registrations").update({
+
+status:"rejected",
+
+reviewed_at:new Date().toISOString()
+
+}).eq("id",id);
+
+if(error){alert(error.message);btn.disabled=false;return;}
+
+await showSection();
+
+});
 
 return;
 
@@ -1544,7 +1700,9 @@ openSquad(r,notesOf(r));
 
 document.querySelectorAll(".squad-person img").forEach(img=>img.onclick=()=>{
 
-$("photoViewerImage").src=img.src;$("photoViewer").style.display="flex";
+$("photoViewerImage").src=img.src;
+
+$("photoViewer").style.display="flex";
 
 });
 
@@ -1592,7 +1750,9 @@ document.querySelectorAll("nav button").forEach(b=>b.onclick=async()=>{
 
 document.querySelectorAll("nav button").forEach(x=>x.classList.remove("active"));
 
-b.classList.add("active");active=b.dataset.table;
+b.classList.add("active");
+
+active=b.dataset.table;
 
 await showSection();
 
@@ -1602,7 +1762,9 @@ $("sport").onchange=async e=>{
 
 selectedSport=String(e.target.value||"all").toLowerCase();
 
-cache={};await counts();
+cache={};
+
+await counts();
 
 if(active==="overview")overview();else await showSection();
 
@@ -1610,13 +1772,21 @@ if(active==="overview")overview();else await showSection();
 
 $("logout").onclick=async()=>{
 
-await db.auth.signOut();location.replace("admin.html");
+await db.auth.signOut();
+
+location.replace("admin.html");
 
 };
 
 (async()=>{
 
-if(await checkAdmin()){await counts();overview();}
+if(await checkAdmin()){
+
+await counts();
+
+overview();
+
+}
 
 })();
 
