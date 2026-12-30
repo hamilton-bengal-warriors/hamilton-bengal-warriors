@@ -96,13 +96,25 @@ label{display:block;margin:12px 0 6px;font-weight:bold}
 
 .small-note{font-size:13px;color:#bbb;line-height:1.5}
 
-.content-image{width:100%;max-width:180px;height:130px;object-fit:contain;margin:8px 0;background:#fff;border-radius:7px}
+.content-image{width:100%;max-width:220px;height:180px;object-fit:contain;margin:8px 0;background:#fff;border-radius:7px}
 
 .content-form-box{background:#292932;border:1px solid #555;border-radius:10px;padding:16px;margin:12px 0}
 
+.gallery-preview-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px;margin:10px 0}
+
+.gallery-preview-grid img{width:100%;height:140px;object-fit:contain;background:#fff;border-radius:7px}
+
 hr{border-color:#555;margin:25px 0}
 
-@media(max-width:700px){.layout{grid-template-columns:1fr}nav{grid-template-columns:repeat(2,1fr)}.modal{padding:14px;margin:5px auto}}
+@media(max-width:700px){
+
+.layout{grid-template-columns:1fr}
+
+nav{grid-template-columns:repeat(2,1fr)}
+
+.modal{padding:14px;margin:5px auto}
+
+}
 
 </style>
 
@@ -112,7 +124,13 @@ hr{border-color:#555;margin:25px 0}
 
 <header>
 
-<div><h1>HAMILTON BENGAL WARRIORS</h1><p>Central Admin Management System</p></div>
+<div>
+
+<h1>HAMILTON BENGAL WARRIORS</h1>
+
+<p>Central Admin Management System</p>
+
+</div>
 
 <button id="logout">Log Out</button>
 
@@ -206,25 +224,61 @@ hr{border-color:#555;margin:25px 0}
 
 <label>Sport</label>
 
-<select id="tSport"><option value="cricket">Cricket</option><option value="football">Football</option><option value="badminton">Badminton</option></select>
+<select id="tSport">
 
-<label>Tournament Name</label><input id="tName" type="text">
+<option value="cricket">Cricket</option>
 
-<label>Venue</label><input id="tVenue" type="text">
+<option value="football">Football</option>
 
-<label>Start Date</label><input id="tStart" type="date">
+<option value="badminton">Badminton</option>
 
-<label>End Date</label><input id="tEnd" type="date">
+</select>
 
-<label>Entry Fee</label><input id="tFee" type="number" min="0" step=".01" value="0">
+<label>Tournament Name</label>
+
+<input id="tName" type="text">
+
+<label>Venue</label>
+
+<input id="tVenue" type="text">
+
+<label>Start Date</label>
+
+<input id="tStart" type="date">
+
+<label>End Date</label>
+
+<input id="tEnd" type="date">
+
+<label>Entry Fee</label>
+
+<input id="tFee" type="number" min="0" step=".01" value="0">
 
 <label>Status</label>
 
-<select id="tStatus"><option value="upcoming">Upcoming</option><option value="live">Live</option><option value="completed">Completed</option><option value="draft">Draft</option></select>
+<select id="tStatus">
 
-<label>Description</label><textarea id="tDescription"></textarea>
+<option value="upcoming">Upcoming</option>
 
-<div class="modal-actions"><button id="saveTournament">Save Tournament</button><button class="secondary" id="closeTournament">Cancel</button></div>
+<option value="live">Live</option>
+
+<option value="completed">Completed</option>
+
+<option value="draft">Draft</option>
+
+</select>
+
+<label>Description</label>
+
+<textarea id="tDescription"></textarea>
+
+<div class="modal-actions">
+
+<button id="saveTournament">Save Tournament</button>
+
+<button class="secondary" id="closeTournament">Cancel</button>
+
+</div>
 
 <p id="tournamentMessage" class="small-note"></p>
 
@@ -284,15 +338,25 @@ let editingRegistration=null,editingNotes={},editingPlayers=[];
 
 const titles={
 
-teams:"Team Management",players:"Player Management",
+teams:"Team Management",
 
-registrations:"Team Registrations",tournaments:"Tournament Management",
+players:"Player Management",
 
-fixtures:"Fixtures & Results",rules:"Rules Management",
+registrations:"Team Registrations",
 
-gallery:"Gallery Management",officials:"Officials Management",
+tournaments:"Tournament Management",
 
-payments:"Payment Management",announcements:"Announcements",
+fixtures:"Fixtures & Results",
+
+rules:"Rules Management",
+
+gallery:"Gallery Management",
+
+officials:"Officials Management",
+
+payments:"Payment Management",
+
+announcements:"Announcements",
 
 sitecontent:"Website Content Management"
 
@@ -314,7 +378,11 @@ catch(e){return {};}
 
 }
 
-function imgUrl(u){return typeof u==="string"&&/^https?:\/\//.test(u)?esc(u):"";}
+function imgUrl(u){
+
+return typeof u==="string"&&/^https?:\/\//.test(u)?esc(u):"";
+
+}
 
 function sportOf(r){
 
@@ -328,11 +396,19 @@ function matchesSport(r){
 
 if(selectedSport==="all")return true;
 
-const s=sportOf(r);return s===selectedSport||s.startsWith(selectedSport+" ");
+const s=sportOf(r);
+
+return s===selectedSport||s.startsWith(selectedSport+" ");
 
 }
 
-function limitFor(s){s=String(s||"").toLowerCase();return s==="badminton"?4:s==="football"?15:20;}
+function limitFor(s){
+
+s=String(s||"").toLowerCase();
+
+return s==="badminton"?4:s==="football"?15:20;
+
+}
 
 async function checkAdmin(){
 
@@ -340,11 +416,15 @@ const {data,error}=await db.auth.getSession();
 
 if(error||!data.session||data.session.user.email?.toLowerCase()!==ADMIN_EMAIL.toLowerCase()){
 
-location.replace("admin.html");return false;
+location.replace("admin.html");
+
+return false;
 
 }
 
-$("status").textContent="Signed in as "+data.session.user.email;return true;
+$("status").textContent="Signed in as "+data.session.user.email;
+
+return true;
 
 }
 
@@ -354,7 +434,9 @@ if(cache[t])return cache[t];
 
 const {data,error}=await db.from(t).select("*").limit(100);
 
-if(error)throw error;return cache[t]=data||[];
+if(error)throw error;
+
+return cache[t]=data||[];
 
 }
 
@@ -362,9 +444,23 @@ function filter(rows){return rows.filter(matchesSport);}
 
 async function counts(){
 
-for(const [t,id] of [["teams","teamsCount"],["players","playersCount"],["tournaments","tournamentsCount"],["fixtures","fixturesCount"],["registrations","registrationsCount"]]){
+for(const [t,id] of [
 
-try{$(id).textContent=filter(await records(t)).length;}catch(e){$(id).textContent="—";}
+["teams","teamsCount"],
+
+["players","playersCount"],
+
+["tournaments","tournamentsCount"],
+
+["fixtures","fixturesCount"],
+
+["registrations","registrationsCount"]
+
+]){
+
+try{$(id).textContent=filter(await records(t)).length;}
+
+catch(e){$(id).textContent="—";}
 
 }
 
@@ -408,17 +504,43 @@ $("tournamentModal").style.display="block";
 
 }
 
-function closeTournament(){$("tournamentModal").style.display="none";}
+function closeTournament(){
+
+$("tournamentModal").style.display="none";
+
+}
 
 $("closeTournament").onclick=closeTournament;
 
-$("tournamentModal").onclick=e=>{if(e.target===$("tournamentModal"))closeTournament();};
+$("tournamentModal").onclick=e=>{
+
+if(e.target===$("tournamentModal"))closeTournament();
+
+};
 
 $("saveTournament").onclick=async()=>{
 
 const b=$("saveTournament"),m=$("tournamentMessage"),id=$("tournamentId").value;
 
-const p={sport:$("tSport").value,name:$("tName").value.trim(),venue:$("tVenue").value.trim()||null,start_date:$("tStart").value||null,end_date:$("tEnd").value||null,entry_fee:Number($("tFee").value||0),status:$("tStatus").value,description:$("tDescription").value.trim()||null};
+const p={
+
+sport:$("tSport").value,
+
+name:$("tName").value.trim(),
+
+venue:$("tVenue").value.trim()||null,
+
+start_date:$("tStart").value||null,
+
+end_date:$("tEnd").value||null,
+
+entry_fee:Number($("tFee").value||0),
+
+status:$("tStatus").value,
+
+description:$("tDescription").value.trim()||null
+
+};
 
 if(!p.name){m.textContent="Tournament name is required.";return;}
 
@@ -426,31 +548,67 @@ if(!Number.isFinite(p.entry_fee)||p.entry_fee<0){m.textContent="Enter a valid en
 
 if(p.start_date&&p.end_date&&p.end_date<p.start_date){m.textContent="End date cannot be before start date.";return;}
 
-b.disabled=true;m.textContent="Saving...";
+b.disabled=true;
+
+m.textContent="Saving...";
 
 try{
 
-const q=id?await db.from("tournaments").update(p).eq("id",id):await db.from("tournaments").insert(p);
+const q=id
+
+?await db.from("tournaments").update(p).eq("id",id)
+
+:await db.from("tournaments").insert(p);
 
 if(q.error)throw q.error;
 
-delete cache.tournaments;await counts();await showSection();closeTournament();
+delete cache.tournaments;
+
+await counts();
+
+await showSection();
+
+closeTournament();
 
 alert(id?"Tournament updated.":"Tournament added.");
 
-}catch(e){m.textContent="Save failed: "+e.message;}
+}catch(e){
 
-finally{b.disabled=false;}
+m.textContent="Save failed: "+e.message;
+
+}finally{
+
+b.disabled=false;
+
+}
 
 };
 
 async function deleteTournament(id,name,b){
 
-if(!confirm('Delete "'+name+'"?'))return;b.disabled=true;
+if(!confirm('Delete "'+name+'"?'))return;
 
-try{const {error}=await db.from("tournaments").delete().eq("id",id);if(error)throw error;delete cache.tournaments;await counts();await showSection();}
+b.disabled=true;
 
-catch(e){alert("Delete failed: "+e.message);b.disabled=false;}
+try{
+
+const {error}=await db.from("tournaments").delete().eq("id",id);
+
+if(error)throw error;
+
+delete cache.tournaments;
+
+await counts();
+
+await showSection();
+
+}catch(e){
+
+alert("Delete failed: "+e.message);
+
+b.disabled=false;
+
+}
 
 }
 
@@ -458,13 +616,19 @@ catch(e){alert("Delete failed: "+e.message);b.disabled=false;}
 
 function openSquad(r,n){
 
-editingRegistration=r;editingNotes=JSON.parse(JSON.stringify(n||{}));
+editingRegistration=r;
+
+editingNotes=JSON.parse(JSON.stringify(n||{}));
 
 editingPlayers=Array.isArray(editingNotes.players)?editingNotes.players.map(p=>({...p})):[];
 
 $("editTeamName").textContent=(r.team_name||"Team")+" | "+String(editingNotes.sport||r.sport||"").toUpperCase();
 
-$("editMessage").textContent="";renderSquadForm();$("editModal").style.display="block";
+$("editMessage").textContent="";
+
+renderSquadForm();
+
+$("editModal").style.display="block";
 
 }
 
@@ -476,19 +640,31 @@ $("editForm").innerHTML=`
 
 <h3>Team Information</h3>
 
-<label>Team Name</label><input id="editTeamNameInput" type="text" value="${esc(editingRegistration.team_name||"")}">
+<label>Team Name</label>
 
-<label>Team Logo</label>${logo?`<img class="preview" src="${logo}">`:""}
+<input id="editTeamNameInput" type="text" value="${esc(editingRegistration.team_name||"")}">
+
+<label>Team Logo</label>
+
+${logo?`<img class="preview" src="${logo}">`:""}
 
 <input id="teamLogoFile" type="file" accept="image/jpeg,image/png,image/webp">
 
-<h3>Team Manager</h3><label>Manager Name</label><input id="managerName" type="text" value="${esc(m.name||"")}">
+<h3>Team Manager</h3>
 
-<label>Manager Photo</label>${mp?`<img class="preview" src="${mp}">`:""}
+<label>Manager Name</label>
+
+<input id="managerName" type="text" value="${esc(m.name||"")}">
+
+<label>Manager Photo</label>
+
+${mp?`<img class="preview" src="${mp}">`:""}
 
 <input id="managerPhotoFile" type="file" accept="image/jpeg,image/png,image/webp">
 
-<h3>Players (${editingPlayers.length})</h3><div id="playersEditor"></div>`;
+<h3>Players (${editingPlayers.length})</h3>
+
+<div id="playersEditor"></div>`;
 
 renderPlayers();
 
@@ -504,9 +680,13 @@ $("playersEditor").innerHTML=editingPlayers.length?editingPlayers.map((p,i)=>`
 
 ${imgUrl(p.photo)?`<img src="${imgUrl(p.photo)}">`:""}
 
-<label>Player Name</label><input class="player-name" data-i="${i}" type="text" value="${esc(p.name||"")}">
+<label>Player Name</label>
 
-<label>Player Photo</label><input class="player-photo" data-i="${i}" type="file" accept="image/jpeg,image/png,image/webp">
+<input class="player-name" data-i="${i}" type="text" value="${esc(p.name||"")}">
+
+<label>Player Photo</label>
+
+<input class="player-photo" data-i="${i}" type="file" accept="image/jpeg,image/png,image/webp">
 
 <label><input type="radio" name="captainChoice" value="${i}" ${p.is_captain?"checked":""}> Make Captain</label>
 
@@ -516,17 +696,41 @@ ${imgUrl(p.photo)?`<img src="${imgUrl(p.photo)}">`:""}
 
 }
 
-$("editForm").addEventListener("input",e=>{if(e.target.matches(".player-name"))editingPlayers[+e.target.dataset.i].name=e.target.value;});
+$("editForm").addEventListener("input",e=>{
+
+if(e.target.matches(".player-name"))editingPlayers[+e.target.dataset.i].name=e.target.value;
+
+});
 
 $("editForm").addEventListener("change",e=>{
 
-if(e.target.name==="captainChoice"){editingPlayers.forEach((p,i)=>p.is_captain=i===+e.target.value);renderPlayers();}
+if(e.target.name==="captainChoice"){
+
+editingPlayers.forEach((p,i)=>p.is_captain=i===+e.target.value);
+
+renderPlayers();
+
+}
 
 });
 
 $("editForm").addEventListener("click",e=>{
 
-if(e.target.matches(".remove-player")){const i=+e.target.dataset.i;if(confirm("Remove this player?")){editingPlayers.splice(i,1);if(editingPlayers.length&&!editingPlayers.some(p=>p.is_captain))editingPlayers[0].is_captain=true;renderPlayers();}}
+if(e.target.matches(".remove-player")){
+
+const i=+e.target.dataset.i;
+
+if(confirm("Remove this player?")){
+
+editingPlayers.splice(i,1);
+
+if(editingPlayers.length&&!editingPlayers.some(p=>p.is_captain))editingPlayers[0].is_captain=true;
+
+renderPlayers();
+
+}
+
+}
 
 });
 
@@ -534,31 +738,61 @@ $("addPlayerButton").onclick=()=>{
 
 const s=editingNotes.sport||editingRegistration?.sport;
 
-if(editingPlayers.length>=limitFor(s)){alert("Maximum "+limitFor(s)+" players allowed.");return;}
+if(editingPlayers.length>=limitFor(s)){
 
-editingPlayers.push({name:"",photo:"",is_captain:editingPlayers.length===0});renderPlayers();
+alert("Maximum "+limitFor(s)+" players allowed.");
+
+return;
+
+}
+
+editingPlayers.push({name:"",photo:"",is_captain:editingPlayers.length===0});
+
+renderPlayers();
 
 };
 
-function closeSquad(){$("editModal").style.display="none";editingRegistration=null;}
+function closeSquad(){
+
+$("editModal").style.display="none";
+
+editingRegistration=null;
+
+}
 
 $("closeEditButton").onclick=closeSquad;
 
-$("editModal").onclick=e=>{if(e.target===$("editModal"))closeSquad();};
+$("editModal").onclick=e=>{
+
+if(e.target===$("editModal"))closeSquad();
+
+};
 
 async function upload(file,folder){
 
 if(!file)return null;
 
-if(!["image/jpeg","image/png","image/webp"].includes(file.type))throw Error("Only JPG, PNG or WEBP images allowed.");
+if(!["image/jpeg","image/png","image/webp"].includes(file.type)){
 
-if(file.size>5*1024*1024)throw Error("Image must be under 5 MB.");
+throw Error("Only JPG, PNG or WEBP images allowed.");
+
+}
+
+if(file.size>5*1024*1024){
+
+throw Error("Image must be under 5 MB.");
+
+}
 
 const ext=(file.name.split(".").pop()||"jpg").replace(/[^a-z0-9]/gi,"");
 
 const path=folder+"/"+crypto.randomUUID()+"."+ext;
 
-const {data,error}=await db.storage.from(STORAGE_BUCKET).upload(path,file,{upsert:false,contentType:file.type});
+const {data,error}=await db.storage.from(STORAGE_BUCKET).upload(
+
+path,file,{upsert:false,contentType:file.type}
+
+);
 
 if(error)throw error;
 
@@ -580,11 +814,17 @@ $("saveSquadButton").onclick=async()=>{
 
 if(!editingRegistration)return;
 
-$("saveSquadButton").disabled=true;$("editMessage").textContent="Saving...";
+$("saveSquadButton").disabled=true;
+
+$("editMessage").textContent="Saving...";
 
 try{
 
-const n=JSON.parse(JSON.stringify(editingNotes)),team=$("editTeamNameInput").value.trim(),s=n.sport||editingRegistration.sport;
+const n=JSON.parse(JSON.stringify(editingNotes));
+
+const team=$("editTeamNameInput").value.trim();
+
+const s=n.sport||editingRegistration.sport;
 
 if(!team)throw Error("Team name is required.");
 
@@ -596,11 +836,21 @@ if(editingPlayers.length&&!editingPlayers.some(p=>p.is_captain))throw Error("Sel
 
 if($("teamLogoFile").files[0])n.team_logo=await upload($("teamLogoFile").files[0],"team-logos");
 
-n.manager=n.manager||{};n.manager.name=$("managerName").value.trim();
+n.manager=n.manager||{};
 
-if($("managerPhotoFile").files[0])n.manager.photo=await upload($("managerPhotoFile").files[0],"manager-photos");
+n.manager.name=$("managerName").value.trim();
 
-for(const f of document.querySelectorAll(".player-photo"))if(f.files[0])editingPlayers[+f.dataset.i].photo=await upload(f.files[0],"player-photos");
+if($("managerPhotoFile").files[0]){
+
+n.manager.photo=await upload($("managerPhotoFile").files[0],"manager-photos");
+
+}
+
+for(const f of document.querySelectorAll(".player-photo")){
+
+if(f.files[0])editingPlayers[+f.dataset.i].photo=await upload(f.files[0],"player-photos");
+
+}
 
 n.players=editingPlayers.map(p=>({...p,name:p.name.trim(),is_captain:!!p.is_captain}));
 
@@ -608,13 +858,31 @@ n.captain_name=n.players.find(p=>p.is_captain)?.name||"";
 
 const {error}=await db.from("registrations").update({team_name:team}).eq("id",editingRegistration.id);
 
-if(error)throw error;await saveNotes(editingRegistration.id,n);
+if(error)throw error;
 
-delete cache.registrations;closeSquad();await showSection();await counts();alert("Squad updated successfully.");
+await saveNotes(editingRegistration.id,n);
 
-}catch(e){$("editMessage").textContent="Error: "+e.message;alert("Could not save: "+e.message);}
+delete cache.registrations;
 
-finally{$("saveSquadButton").disabled=false;}
+closeSquad();
+
+await showSection();
+
+await counts();
+
+alert("Squad updated successfully.");
+
+}catch(e){
+
+$("editMessage").textContent="Error: "+e.message;
+
+alert("Could not save: "+e.message);
+
+}finally{
+
+$("saveSquadButton").disabled=false;
+
+}
 
 };
 
@@ -622,19 +890,41 @@ finally{$("saveSquadButton").disabled=false;}
 
 const contentSections={
 
-about:"About Us",journey:"Our Journey",founder:"Founders",
+about:"About Us",
 
-co_founder:"Co-Founders",mission:"Our Mission",vision:"Our Vision",
+journey:"Our Journey",
 
-gallery:"Photo Gallery",contact:"Contact Us",sponsors:"Our Sponsors"
+founder:"Founders",
+
+co_founder:"Co-Founders",
+
+mission:"Our Mission",
+
+vision:"Our Vision",
+
+gallery:"Photo Gallery",
+
+contact:"Contact Us",
+
+sponsors:"Our Sponsors"
 
 };
 
-async function renderSiteContent(rows){
+async function renderSiteContent(initialRows){
+
+let rows=initialRows||[];
 
 $("sectionBody").innerHTML=`
 
-<div class="notice">Manage each homepage section separately. Draft content is hidden from public visitors.</div>
+<div class="notice">
+
+Manage each homepage section separately. Draft content is hidden from public visitors.
+
+<br><br>
+
+Gallery: Upload up to 10 photos in one operation. One description will be saved for all selected photos.
+
+</div>
 
 <div class="content-form-box">
 
@@ -652,7 +942,9 @@ ${Object.entries(contentSections).map(([k,v])=>`<option value="${k}">${v}</optio
 
 <div id="contentFields"></div>
 
-<label>Display Order</label><input id="contentOrder" type="number" value="0" style="width:100%">
+<label>Display Order</label>
+
+<input id="contentOrder" type="number" value="0" style="width:100%">
 
 <label>Publishing Status</label>
 
@@ -664,13 +956,23 @@ ${Object.entries(contentSections).map(([k,v])=>`<option value="${k}">${v}</optio
 
 </select>
 
-<div class="modal-actions"><button id="saveSiteContent">Save Content</button><button class="secondary" id="clearSiteContent">Clear Form</button></div>
+<div class="modal-actions">
+
+<button id="saveSiteContent">Save Content</button>
+
+<button class="secondary" id="clearSiteContent">Clear Form</button>
+
+</div>
 
 <p id="contentMessage" class="small-note"></p>
 
 </div>
 
-<hr><h3>Saved Website Content</h3><div id="savedContentList"></div>`;
+<hr>
+
+<h3>Saved Website Content</h3>
+
+<div id="savedContentList"></div>`;
 
 const el=id=>$(id);
 
@@ -678,7 +980,9 @@ function makeFields(r={}){
 
 const section=el("contentSection").value;
 
-const body=r.content?.body||"",designation=r.content?.designation||"";
+const body=r.content?.body||"";
+
+const designation=r.content?.designation||"";
 
 const photo=r.image_url?`<img class="content-image" src="${imgUrl(r.image_url)}">`:"";
 
@@ -686,53 +990,179 @@ let html="";
 
 if(section==="founder"||section==="co_founder"){
 
-html=`<label>Name</label><input id="contentTitle" type="text" style="width:100%" value="${esc(r.title||"")}">
+html=`
 
-<label>Photo Upload</label>${photo}<input id="contentImageFile" type="file" accept="image/jpeg,image/png,image/webp">
+<label>Name</label>
 
-<label>Designation</label><input id="contentDesignation" type="text" style="width:100%" value="${esc(designation)}">
+<input id="contentTitle" type="text" style="width:100%" value="${esc(r.title||"")}">
 
-<label>Description</label><textarea id="contentBody" style="width:100%;min-height:110px">${esc(body)}</textarea>`;
+<label>Photo Upload</label>
 
-}else if(section==="gallery"){
+${photo}
 
-html=`<label>Photo Upload</label>${photo}<input id="contentImageFile" type="file" accept="image/jpeg,image/png,image/webp">
+<input id="contentImageFile" type="file" accept="image/jpeg,image/png,image/webp">
 
-<label>Description</label><textarea id="contentBody" style="width:100%;min-height:100px">${esc(body)}</textarea>
+<label>Designation</label>
 
-<input id="contentTitle" type="hidden" value="${esc(r.title||"Gallery Photo")}">`;
+<input id="contentDesignation" type="text" style="width:100%" value="${esc(designation)}">
 
-}else if(section==="sponsors"){
+<label>Description</label>
 
-html=`<label>Sponsor Name</label><input id="contentTitle" type="text" style="width:100%" value="${esc(r.title||"")}">
+<textarea id="contentBody" style="width:100%;min-height:110px">${esc(body)}</textarea>`;
 
-<label>Logo Upload</label>${photo}<input id="contentImageFile" type="file" accept="image/jpeg,image/png,image/webp">`;
+}
 
-}else{
+else if(section==="gallery"){
 
-html=`<label>Title</label><input id="contentTitle" type="text" style="width:100%" value="${esc(r.title||"")}">
+const isEditing=!!el("contentId").value;
 
-<label>Description</label><textarea id="contentBody" style="width:100%;min-height:130px">${esc(body)}</textarea>`;
+html=`
+
+<label>${isEditing?"Replace This Photo":"Select Gallery Photos (Maximum 10)"}</label>
+
+${photo}
+
+<input
+
+id="contentImageFile"
+
+type="file"
+
+accept="image/jpeg,image/png,image/webp"
+
+${isEditing?"":"multiple"}
+
+>
+
+<p class="small-note">
+
+${isEditing
+
+?"Select one image to replace the existing photo. Leave empty to keep the current photo."
+
+:"You can select up to 10 images together. The same description will be used for every photo."}
+
+</p>
+
+<div id="galleryFilePreview" class="gallery-preview-grid"></div>
+
+<label>Common Description</label>
+
+<textarea id="contentBody" style="width:100%;min-height:100px">${esc(body)}</textarea>
+
+<input id="contentTitle" type="hidden" value="Gallery Photo">`;
+
+}
+
+else if(section==="sponsors"){
+
+html=`
+
+<label>Sponsor Name</label>
+
+<input id="contentTitle" type="text" style="width:100%" value="${esc(r.title||"")}">
+
+<label>Logo Upload</label>
+
+${photo}
+
+<input id="contentImageFile" type="file" accept="image/jpeg,image/png,image/webp">`;
+
+}
+
+else{
+
+html=`
+
+<label>Title</label>
+
+<input id="contentTitle" type="text" style="width:100%" value="${esc(r.title||"")}">
+
+<label>Description</label>
+
+<textarea id="contentBody" style="width:100%;min-height:130px">${esc(body)}</textarea>`;
 
 }
 
 el("contentFields").innerHTML=html;
 
+const fileInput=el("contentImageFile");
+
+if(fileInput){
+
+fileInput.onchange=()=>{
+
+const files=Array.from(fileInput.files||[]);
+
+const preview=el("galleryFilePreview");
+
+if(section==="gallery"&&!isEditing&&files.length>10){
+
+alert("Maximum 10 photos are allowed in one upload. Please select 10 or fewer.");
+
+fileInput.value="";
+
+if(preview)preview.innerHTML="";
+
+return;
+
+}
+
+if(section==="gallery"&&isEditing&&files.length>1){
+
+alert("When editing one photo, please select only one replacement image.");
+
+fileInput.value="";
+
+return;
+
+}
+
+if(preview){
+
+preview.innerHTML=files.map(file=>{
+
+const url=URL.createObjectURL(file);
+
+return `<img src="${url}" alt="Selected gallery photo">`;
+
+}).join("");
+
+}
+
+};
+
+}
+
 }
 
 function clearContentForm(){
 
-el("contentId").value="";el("contentSection").value="about";
+el("contentId").value="";
 
-el("contentOrder").value="0";el("contentStatus").value="draft";
+el("contentSection").value="about";
+
+el("contentOrder").value="0";
+
+el("contentStatus").value="draft";
 
 el("contentFormTitle").textContent="Add Website Content";
 
-el("contentMessage").textContent="";makeFields();
+el("contentMessage").textContent="";
+
+makeFields();
 
 }
 
-el("contentSection").onchange=()=>{el("contentId").value="";el("contentFormTitle").textContent="Add Website Content";makeFields();};
+el("contentSection").onchange=()=>{
+
+el("contentId").value="";
+
+el("contentFormTitle").textContent="Add Website Content";
+
+makeFields();
+
+};
 
 el("clearSiteContent").onclick=clearContentForm;
 
@@ -740,7 +1170,13 @@ function renderContentList(){
 
 const c=el("savedContentList");
 
-if(!rows.length){c.innerHTML='<p class="muted">No website content added yet.</p>';return;}
+if(!rows.length){
+
+c.innerHTML='<p class="muted">No website content added yet.</p>';
+
+return;
+
+}
 
 c.innerHTML=rows.map(r=>`
 
@@ -766,17 +1202,27 @@ ${r.content?.body?`<p>${esc(r.content.body)}</p>`:""}
 
 <button class="danger" data-delete="${esc(r.id)}">Delete</button>
 
-</div>`).join("");
+</div>
+
+`).join("");
 
 c.querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>{
 
-const r=rows.find(x=>String(x.id)===b.dataset.edit);if(!r)return;
+const r=rows.find(x=>String(x.id)===b.dataset.edit);
 
-el("contentId").value=r.id;el("contentSection").value=r.section;
+if(!r)return;
 
-el("contentOrder").value=r.sort_order??0;el("contentStatus").value=r.status||"draft";
+el("contentId").value=r.id;
 
-el("contentFormTitle").textContent="Edit Website Content";makeFields(r);
+el("contentSection").value=r.section;
+
+el("contentOrder").value=r.sort_order??0;
+
+el("contentStatus").value=r.status||"draft";
+
+el("contentFormTitle").textContent="Edit Website Content";
+
+makeFields(r);
 
 el("contentMessage").textContent="Editing selected content.";
 
@@ -786,7 +1232,9 @@ window.scrollTo({top:0,behavior:"smooth"});
 
 c.querySelectorAll("[data-toggle]").forEach(b=>b.onclick=async()=>{
 
-const r=rows.find(x=>String(x.id)===b.dataset.toggle);if(!r)return;
+const r=rows.find(x=>String(x.id)===b.dataset.toggle);
+
+if(!r)return;
 
 const status=r.status==="published"?"draft":"published";
 
@@ -794,9 +1242,25 @@ if(!confirm("Change status to "+status+"?"))return;
 
 b.disabled=true;
 
-try{const {error}=await db.from("site_content").update({status,updated_at:new Date().toISOString()}).eq("id",r.id);if(error)throw error;await reloadContent();}
+try{
 
-catch(e){alert(e.message);b.disabled=false;}
+const {error}=await db.from("site_content")
+
+.update({status,updated_at:new Date().toISOString()})
+
+.eq("id",r.id);
+
+if(error)throw error;
+
+await reloadContent();
+
+}catch(e){
+
+alert(e.message);
+
+b.disabled=false;
+
+}
 
 });
 
@@ -808,9 +1272,21 @@ if(!r||!confirm('Delete "'+r.title+'" permanently?'))return;
 
 b.disabled=true;
 
-try{const {error}=await db.from("site_content").delete().eq("id",r.id);if(error)throw error;await reloadContent();}
+try{
 
-catch(e){alert(e.message);b.disabled=false;}
+const {error}=await db.from("site_content").delete().eq("id",r.id);
+
+if(error)throw error;
+
+await reloadContent();
+
+}catch(e){
+
+alert(e.message);
+
+b.disabled=false;
+
+}
 
 });
 
@@ -818,15 +1294,29 @@ catch(e){alert(e.message);b.disabled=false;}
 
 async function reloadContent(){
 
-const {data,error}=await db.from("site_content").select("*").order("sort_order",{ascending:true});
+const {data,error}=await db.from("site_content")
 
-if(error)throw error;rows=data||[];cache.sitecontent=rows;renderContentList();
+.select("*")
+
+.order("sort_order",{ascending:true});
+
+if(error)throw error;
+
+rows=data||[];
+
+cache.sitecontent=rows;
+
+renderContentList();
 
 }
 
 el("saveSiteContent").onclick=async()=>{
 
-const btn=el("saveSiteContent"),msg=el("contentMessage"),id=el("contentId").value;
+const btn=el("saveSiteContent");
+
+const msg=el("contentMessage");
+
+const id=el("contentId").value;
 
 const section=el("contentSection").value;
 
@@ -836,47 +1326,191 @@ const body=el("contentBody")?.value.trim()||"";
 
 const designation=el("contentDesignation")?.value.trim()||"";
 
-const file=el("contentImageFile")?.files[0];
+const fileInput=el("contentImageFile");
 
-if(section!=="gallery"&&!title){msg.textContent="Please enter a title or name.";return;}
+const files=Array.from(fileInput?.files||[]);
 
-if(section==="gallery"&&!body){msg.textContent="Please enter a photo description.";return;}
+if(section!=="gallery"&&!title){
 
-btn.disabled=true;msg.textContent="Saving...";
+msg.textContent="Please enter a title or name.";
+
+return;
+
+}
+
+if(section==="gallery"&&!body){
+
+msg.textContent="Please enter a photo description.";
+
+return;
+
+}
+
+if(section==="gallery"&&!id&&files.length===0){
+
+msg.textContent="Please select at least one gallery photo.";
+
+return;
+
+}
+
+if(section==="gallery"&&!id&&files.length>10){
+
+msg.textContent="Maximum 10 photos are allowed in one upload.";
+
+return;
+
+}
+
+if(section==="gallery"&&id&&files.length>1){
+
+msg.textContent="Please select only one replacement photo when editing.";
+
+return;
+
+}
+
+if(section!=="gallery"&&files.length>1){
+
+msg.textContent="Please select only one image for this section.";
+
+return;
+
+}
+
+btn.disabled=true;
+
+msg.textContent="Saving...";
 
 try{
 
 const old=rows.find(r=>String(r.id)===String(id));
 
+/* Gallery: upload multiple images with one shared description */
+
+if(section==="gallery"&&!id){
+
+const startOrder=Number(el("contentOrder").value||0);
+
+const status=el("contentStatus").value;
+
+const uploadedUrls=[];
+
+for(let i=0;i<files.length;i++){
+
+msg.textContent="Uploading photo "+(i+1)+" of "+files.length+"...";
+
+const url=await upload(files[i],"site-content");
+
+uploadedUrls.push(url);
+
+}
+
+const payloads=uploadedUrls.map((url,i)=>({
+
+section:"gallery",
+
+title:"Gallery Photo",
+
+content:{body,designation:""},
+
+image_url:url,
+
+link_url:null,
+
+sort_order:startOrder+i,
+
+status,
+
+updated_at:new Date().toISOString()
+
+}));
+
+msg.textContent="Saving gallery photos...";
+
+const {error}=await db.from("site_content").insert(payloads);
+
+if(error)throw error;
+
+clearContentForm();
+
+await reloadContent();
+
+msg.textContent=files.length+" gallery photo(s) saved successfully.";
+
+alert(files.length+" gallery photo(s) uploaded successfully.");
+
+return;
+
+}
+
+/* Edit one existing gallery photo or save other content */
+
 let imageUrl=old?.image_url||null;
 
-if(file)imageUrl=await upload(file,"site-content");
+if(files.length){
+
+imageUrl=await upload(files[0],"site-content");
+
+}
+
+if((section==="gallery"||section==="founder"||section==="co_founder"||section==="sponsors")&&!imageUrl){
+
+throw Error("Please upload an image.");
+
+}
 
 const payload={
 
-section,title:section==="gallery"?(title||"Gallery Photo"):title,
+section,
 
-content:{body,designation},image_url:imageUrl,link_url:null,
+title:section==="gallery"?"Gallery Photo":title,
+
+content:{body,designation},
+
+image_url:imageUrl,
+
+link_url:null,
 
 sort_order:Number(el("contentOrder").value||0),
 
-status:el("contentStatus").value,updated_at:new Date().toISOString()
+status:el("contentStatus").value,
+
+updated_at:new Date().toISOString()
 
 };
 
-const q=id?await db.from("site_content").update(payload).eq("id",id):await db.from("site_content").insert(payload);
+const q=id
+
+?await db.from("site_content").update(payload).eq("id",id)
+
+:await db.from("site_content").insert(payload);
 
 if(q.error)throw q.error;
 
-clearContentForm();await reloadContent();msg.textContent="Content saved successfully.";
+clearContentForm();
 
-}catch(e){msg.textContent="Save failed: "+e.message;}
+await reloadContent();
 
-finally{btn.disabled=false;}
+msg.textContent="Content saved successfully.";
+
+}catch(e){
+
+msg.textContent="Save failed: "+e.message;
+
+alert("Save failed: "+e.message);
+
+}finally{
+
+btn.disabled=false;
+
+}
 
 };
 
-makeFields();renderContentList();
+makeFields();
+
+renderContentList();
 
 }
 
@@ -884,7 +1518,13 @@ makeFields();renderContentList();
 
 async function showSection(){
 
-if(active==="overview"){overview();return;}
+if(active==="overview"){
+
+overview();
+
+return;
+
+}
 
 $("sectionTitle").textContent=titles[active]||active;
 
@@ -896,9 +1536,21 @@ let rows;
 
 if(active==="sitecontent"){
 
-const {data,error}=await db.from("site_content").select("*").order("sort_order",{ascending:true});
+const {data,error}=await db.from("site_content")
 
-if(error)throw error;rows=data||[];cache.sitecontent=rows;await renderSiteContent(rows);return;
+.select("*")
+
+.order("sort_order",{ascending:true});
+
+if(error)throw error;
+
+rows=data||[];
+
+cache.sitecontent=rows;
+
+await renderSiteContent(rows);
+
+return;
 
 }
 
@@ -908,29 +1560,49 @@ if(active==="tournaments"){
 
 const list=filter(rows);
 
-$("sectionBody").innerHTML=`<p class="muted">Manage tournament details here.</p><button id="addTournamentBtn">+ Add Tournament</button>`+
+$("sectionBody").innerHTML=
+
+`<p class="muted">Manage tournament details here.</p><button id="addTournamentBtn">+ Add Tournament</button>`+
 
 (list.length?list.map(r=>`
 
-<div class="record"><h3>${esc(r.name||"Tournament")}</h3>
+<div class="record">
 
-<p><b>Sport:</b> ${esc(r.sport||"—")}</p><p><b>Venue:</b> ${esc(r.venue||"—")}</p>
+<h3>${esc(r.name||"Tournament")}</h3>
+
+<p><b>Sport:</b> ${esc(r.sport||"—")}</p>
+
+<p><b>Venue:</b> ${esc(r.venue||"—")}</p>
 
 <p><b>Dates:</b> ${esc(r.start_date||"—")} to ${esc(r.end_date||"—")}</p>
 
-<p><b>Entry Fee:</b> ${esc(r.entry_fee??0)}</p><p><b>Status:</b> ${esc(r.status||"—")}</p>
+<p><b>Entry Fee:</b> ${esc(r.entry_fee??0)}</p>
+
+<p><b>Status:</b> ${esc(r.status||"—")}</p>
 
 <p><b>Description:</b> ${esc(r.description||"—")}</p>
 
 <button class="edit-button" data-edit-t="${esc(r.id)}">Edit</button>
 
-<button class="danger" data-del-t="${esc(r.id)}" data-name="${esc(r.name||"tournament")}">Delete</button></div>`).join(""):'<p class="muted">No tournaments found.</p>');
+<button class="danger" data-del-t="${esc(r.id)}" data-name="${esc(r.name||"tournament")}">Delete</button>
+
+</div>`).join(""):'<p class="muted">No tournaments found.</p>');
 
 $("addTournamentBtn").onclick=()=>tournamentEditor();
 
-document.querySelectorAll("[data-edit-t]").forEach(b=>b.onclick=()=>{const r=list.find(x=>String(x.id)===b.dataset.editT);if(r)tournamentEditor(r);});
+document.querySelectorAll("[data-edit-t]").forEach(b=>b.onclick=()=>{
 
-document.querySelectorAll("[data-del-t]").forEach(b=>b.onclick=()=>deleteTournament(b.dataset.delT,b.dataset.name,b));
+const r=list.find(x=>String(x.id)===b.dataset.editT);
+
+if(r)tournamentEditor(r);
+
+});
+
+document.querySelectorAll("[data-del-t]").forEach(b=>b.onclick=()=>{
+
+deleteTournament(b.dataset.delT,b.dataset.name,b);
+
+});
 
 return;
 
@@ -940,19 +1612,47 @@ if(active==="registrations"){
 
 const list=rows.filter(matchesSport);
 
-if(!list.length){$("sectionBody").innerHTML='<p class="muted">No registrations found.</p>';return;}
+if(!list.length){
+
+$("sectionBody").innerHTML='<p class="muted">No registrations found.</p>';
+
+return;
+
+}
 
 $("sectionBody").innerHTML=list.map((r,i)=>{
 
-const n=notesOf(r),ps=Array.isArray(n.players)?n.players:[],m=n.manager||{};
+const n=notesOf(r);
 
-const st=String(r.status||"pending").toLowerCase(),logo=imgUrl(n.team_logo),managerPhoto=imgUrl(m.photo);
+const ps=Array.isArray(n.players)?n.players:[];
+
+const m=n.manager||{};
+
+const st=String(r.status||"pending").toLowerCase();
+
+const logo=imgUrl(n.team_logo);
+
+const managerPhoto=imgUrl(m.photo);
 
 const captain=ps.find(p=>p.is_captain);
 
-const people=ps.map((p,j)=>`<div class="squad-person">${imgUrl(p.photo)?`<img src="${imgUrl(p.photo)}">`:'<div class="no-photo">No photo</div>'}<strong>${esc(p.name||"Unnamed")}</strong><small>${p.is_captain?"★ CAPTAIN":"Player "+(j+1)}</small></div>`).join("");
+const people=ps.map((p,j)=>`
 
-return `<div class="record"><h3>Registration ${i+1}</h3>
+<div class="squad-person">
+
+${imgUrl(p.photo)?`<img src="${imgUrl(p.photo)}">`:'<div class="no-photo">No photo</div>'}
+
+<strong>${esc(p.name||"Unnamed")}</strong>
+
+<small>${p.is_captain?"★ CAPTAIN":"Player "+(j+1)}</small>
+
+</div>`).join("");
+
+return `
+
+<div class="record">
+
+<h3>Registration ${i+1}</h3>
 
 <p><b>Type:</b> ${esc(n.registration_type_label||n.registration_type||"—")}</p>
 
@@ -966,25 +1666,65 @@ return `<div class="record"><h3>Registration ${i+1}</h3>
 
 ${logo?`<img src="${logo}" width="100">`:""}
 
-${m.name?`<h3>Team Manager</h3><div class="squad-grid"><div class="squad-person">${managerPhoto?`<img src="${managerPhoto}">`:""}<strong>${esc(m.name)}</strong><small>TEAM MANAGER</small></div></div>`:""}
+${m.name?`
 
-<h3>Captain</h3><p>${esc(captain?.name||n.captain_name||"—")}</p>
+<h3>Team Manager</h3>
 
-<h3>Team Squad (${ps.length})</h3>${ps.length?`<div class="squad-grid">${people}</div>`:"<p>No players added.</p>"}
+<div class="squad-grid">
+
+<div class="squad-person">
+
+${managerPhoto?`<img src="${managerPhoto}">`:""}
+
+<strong>${esc(m.name)}</strong>
+
+<small>TEAM MANAGER</small>
+
+</div>
+
+</div>`:""}
+
+<h3>Captain</h3>
+
+<p>${esc(captain?.name||n.captain_name||"—")}</p>
+
+<h3>Team Squad (${ps.length})</h3>
+
+${ps.length?`<div class="squad-grid">${people}</div>`:"<p>No players added.</p>"}
 
 <p><b>Status:</b> ${esc(st)}</p>
 
 <button class="edit-button" data-edit-r="${esc(r.id)}">Edit Squad</button>
 
-${st==="pending"?`<button data-act="approved" data-id="${esc(r.id)}">Approve</button><button class="secondary" data-act="rejected" data-id="${esc(r.id)}">Reject</button>`:st==="approved"?`<button class="danger" data-act="delete" data-id="${esc(r.id)}">Delete Registration</button>`:""}
+${st==="pending"
+
+?`<button data-act="approved" data-id="${esc(r.id)}">Approve</button><button class="secondary" data-act="rejected" data-id="${esc(r.id)}">Reject</button>`
+
+:st==="approved"
+
+?`<button class="danger" data-act="delete" data-id="${esc(r.id)}">Delete Registration</button>`
+
+:""}
 
 </div>`;
 
 }).join("");
 
-document.querySelectorAll("[data-edit-r]").forEach(b=>b.onclick=()=>{const r=list.find(x=>String(x.id)===b.dataset.editR);openSquad(r,notesOf(r));});
+document.querySelectorAll("[data-edit-r]").forEach(b=>b.onclick=()=>{
 
-document.querySelectorAll(".squad-person img").forEach(img=>img.onclick=()=>{$("photoViewerImage").src=img.src;$("photoViewer").style.display="flex";});
+const r=list.find(x=>String(x.id)===b.dataset.editR);
+
+openSquad(r,notesOf(r));
+
+});
+
+document.querySelectorAll(".squad-person img").forEach(img=>img.onclick=()=>{
+
+$("photoViewerImage").src=img.src;
+
+$("photoViewer").style.display="flex";
+
+});
 
 document.querySelectorAll("[data-act]").forEach(b=>b.onclick=async()=>{
 
@@ -994,11 +1734,27 @@ if(!confirm(action==="delete"?"Permanently delete registration?":"Set status to 
 
 b.disabled=true;
 
-const q=action==="delete"?await db.from("registrations").delete().eq("id",id):await db.from("registrations").update({status:action}).eq("id",id);
+const q=action==="delete"
 
-if(q.error){alert(q.error.message);b.disabled=false;return;}
+?await db.from("registrations").delete().eq("id",id)
 
-delete cache.registrations;await showSection();await counts();
+:await db.from("registrations").update({status:action}).eq("id",id);
+
+if(q.error){
+
+alert(q.error.message);
+
+b.disabled=false;
+
+return;
+
+}
+
+delete cache.registrations;
+
+await showSection();
+
+await counts();
 
 });
 
@@ -1010,13 +1766,25 @@ const list=filter(rows);
 
 $("sectionBody").innerHTML=list.length?list.map((r,i)=>`
 
-<div class="record"><b>Record ${i+1}</b>
+<div class="record">
 
-${Object.entries(r).filter(([k,v])=>v!==null&&v!==""&&!["id","created_at","updated_at"].includes(k)).map(([k,v])=>`<p><b>${esc(k.replaceAll("_"," "))}:</b> ${esc(typeof v==="object"?JSON.stringify(v):v)}</p>`).join("")}
+<b>Record ${i+1}</b>
+
+${Object.entries(r)
+
+.filter(([k,v])=>v!==null&&v!==""&&!["id","created_at","updated_at"].includes(k))
+
+.map(([k,v])=>`<p><b>${esc(k.replaceAll("_"," "))}:</b> ${esc(typeof v==="object"?JSON.stringify(v):v)}</p>`)
+
+.join("")}
 
 </div>`).join(""):'<p class="muted">No records found.</p>';
 
-}catch(e){$("sectionBody").innerHTML='<div class="notice">Database access error: '+esc(e.message)+'</div>';}
+}catch(e){
+
+$("sectionBody").innerHTML='<div class="notice">Database access error: '+esc(e.message)+'</div>';
+
+}
 
 }
 
@@ -1026,21 +1794,47 @@ document.querySelectorAll("nav button").forEach(b=>b.onclick=async()=>{
 
 document.querySelectorAll("nav button").forEach(x=>x.classList.remove("active"));
 
-b.classList.add("active");active=b.dataset.table;await showSection();
+b.classList.add("active");
+
+active=b.dataset.table;
+
+await showSection();
 
 });
 
 $("sport").onchange=async e=>{
 
-selectedSport=String(e.target.value||"all").toLowerCase();cache={};await counts();
+selectedSport=String(e.target.value||"all").toLowerCase();
 
-if(active==="overview")overview();else await showSection();
+cache={};
+
+await counts();
+
+if(active==="overview")overview();
+
+else await showSection();
 
 };
 
-$("logout").onclick=async()=>{await db.auth.signOut();location.replace("admin.html");};
+$("logout").onclick=async()=>{
 
-(async()=>{if(await checkAdmin()){await counts();overview();}})();
+await db.auth.signOut();
+
+location.replace("admin.html");
+
+};
+
+(async()=>{
+
+if(await checkAdmin()){
+
+await counts();
+
+overview();
+
+}
+
+})();
 
 </script>
 
