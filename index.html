@@ -108,43 +108,253 @@ footer strong{color:#e8b83e}
 
 /* GALLERY ALBUM SYSTEM */
 
-.gallery-albums{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:22px;margin-top:30px}
+.gallery-albums{
 
-.gallery-album-card{background:#1d1d25;border:1px solid #383842;border-radius:12px;padding:14px;cursor:pointer;transition:.2s;text-align:left}
+display:grid;
 
-.gallery-album-card:hover{border-color:#e8b83e;transform:translateY(-4px)}
+grid-template-columns:repeat(auto-fit,minmax(230px,1fr));
 
-.gallery-album-card img{width:100%;height:210px;object-fit:cover;background:white;border-radius:8px}
+gap:22px;
 
-.gallery-album-card h3{color:#e8b83e;margin:14px 0 8px}
+margin-top:30px;
 
-.gallery-album-card p{color:#bbb;line-height:1.6;font-size:14px}
+}
 
-.album-count{display:inline-block;background:#d92332;color:white;padding:6px 12px;border-radius:20px;font-size:12px;margin-top:12px}
+.gallery-album-card{
 
-.album-view{display:none;text-align:left;margin-top:25px}
+background:#1d1d25;
 
-.album-view h3{color:#e8b83e;font-size:25px;margin:20px 0}
+border:1px solid #383842;
 
-.album-view-description{color:#bbb;line-height:1.8;margin-bottom:20px}
+border-radius:12px;
 
-.album-photos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px}
+padding:14px;
 
-.album-photos img{width:100%;height:240px;object-fit:contain;background:white;border-radius:9px;padding:5px;cursor:pointer}
+cursor:pointer;
 
-.album-back{background:#d92332;color:white;padding:12px 22px;border:0;border-radius:6px;cursor:pointer;font-weight:bold;margin-bottom:15px}
+transition:.2s;
 
-.sponsor-item{width:min(220px,100%);background:#1d1d25;border:1px solid #383842;border-radius:12px;padding:15px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+text-align:left;
 
-.sponsor-item img{width:100%;height:120px;object-fit:contain;background:white;padding:10px;border-radius:8px}
+}
+
+.gallery-album-card:hover{
+
+border-color:#e8b83e;
+
+transform:translateY(-4px);
+
+}
+
+.gallery-album-card img{
+
+width:100%;
+
+height:260px;
+
+object-fit:contain;
+
+object-position:center;
+
+background:#101014;
+
+border-radius:8px;
+
+display:block;
+
+padding:5px;
+
+}
+
+.gallery-album-card h3{
+
+color:#e8b83e;
+
+margin:14px 0 8px;
+
+}
+
+.gallery-album-card p{
+
+color:#bbb;
+
+line-height:1.6;
+
+font-size:14px;
+
+}
+
+.album-count{
+
+display:inline-block;
+
+background:#d92332;
+
+color:white;
+
+padding:6px 12px;
+
+border-radius:20px;
+
+font-size:12px;
+
+margin-top:12px;
+
+}
+
+.album-view{
+
+display:none;
+
+text-align:left;
+
+margin-top:25px;
+
+}
+
+.album-view h3{
+
+color:#e8b83e;
+
+font-size:25px;
+
+margin:20px 0;
+
+}
+
+.album-view-description{
+
+color:#bbb;
+
+line-height:1.8;
+
+margin-bottom:20px;
+
+}
+
+.album-photos{
+
+display:grid;
+
+grid-template-columns:repeat(3,minmax(0,1fr));
+
+gap:15px;
+
+}
+
+.album-photos img{
+
+width:100%;
+
+height:260px;
+
+object-fit:contain;
+
+object-position:center;
+
+background:#101014;
+
+border:1px solid #383842;
+
+border-radius:9px;
+
+padding:5px;
+
+cursor:pointer;
+
+}
+
+.album-back{
+
+background:#d92332;
+
+color:white;
+
+padding:12px 22px;
+
+border:0;
+
+border-radius:6px;
+
+cursor:pointer;
+
+font-weight:bold;
+
+margin-bottom:15px;
+
+}
+
+.sponsor-item{
+
+width:min(220px,100%);
+
+background:#1d1d25;
+
+border:1px solid #383842;
+
+border-radius:12px;
+
+padding:15px;
+
+display:flex;
+
+flex-direction:column;
+
+align-items:center;
+
+justify-content:center;
+
+}
+
+.sponsor-item img{
+
+width:100%;
+
+height:120px;
+
+object-fit:contain;
+
+background:white;
+
+padding:10px;
+
+border-radius:8px;
+
+}
 
 .sponsor-item p{color:white;margin-top:12px}
 
-@media(max-width:700px){.album-photos{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){
 
-@media(max-width:420px){.album-photos{grid-template-columns:1fr}.album-photos img{height:250px}}
+.album-photos{grid-template-columns:repeat(2,minmax(0,1fr))}
 
-@media(max-width:600px){header{justify-content:center;gap:16px}nav{justify-content:center;gap:12px}nav a{font-size:12px}.hero{padding:70px 15px}.registration-box{padding:25px 15px}.profile-grid{grid-template-columns:1fr}}
+}
+
+@media(max-width:420px){
+
+.album-photos{grid-template-columns:1fr}
+
+.album-photos img{height:250px}
+
+.gallery-album-card img{height:230px}
+
+}
+
+@media(max-width:600px){
+
+header{justify-content:center;gap:16px}
+
+nav{justify-content:center;gap:12px}
+
+nav a{font-size:12px}
+
+.hero{padding:70px 15px}
+
+.registration-box{padding:25px 15px}
+
+.profile-grid{grid-template-columns:1fr}
+
+}
 
 </style>
 
@@ -510,7 +720,15 @@ const SUPABASE_PUBLISHABLE_KEY="sb_publishable_1-FLXWD_2rPjuDb_b2NSrw_jmtO6f9c";
 
 const esc=value=>String(value??"").replace(/[&<>"']/g,c=>({
 
-"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+"&":"&amp;",
+
+"<":"&lt;",
+
+">":"&gt;",
+
+'"':"&quot;",
+
+"'":"&#39;"
 
 }[c]));
 
@@ -522,17 +740,29 @@ const url=new URL(String(value||"").trim());
 
 return url.protocol==="https:"||url.protocol==="http:"?url.href:"";
 
-}catch(e){return "";}
+}catch(e){
+
+return "";
 
 }
 
-function text(value){return String(value??"").trim();}
+}
+
+function text(value){
+
+return String(value??"").trim();
+
+}
 
 function setText(id,value){
 
 const node=document.getElementById(id);
 
-if(node&&text(value))node.textContent=value;
+if(node&&text(value)){
+
+node.textContent=value;
+
+}
 
 }
 
@@ -550,21 +780,47 @@ return `
 
 <article class="profile-card">
 
-${image?`<img class="profile-photo" src="${esc(image)}" alt="${esc(name)}" loading="lazy">`:""}
+${image?`
+
+<img class="profile-photo"
+
+src="${esc(image)}"
+
+alt="${esc(name)}"
+
+loading="lazy">
+
+`:""}
 
 <h3>${esc(name)}</h3>
 
-${designation?`<p class="profile-role">${esc(designation)}</p>`:""}
+${designation?`
 
-${description?`<p class="profile-description">${esc(description)}</p>`:""}
+<p class="profile-role">${esc(designation)}</p>
 
-</article>`;
+`:""}
+
+${description?`
+
+<p class="profile-description">${esc(description)}</p>
+
+`:""}
+
+</article>
+
+`;
 
 }
 
 try{
 
-const supabase=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+const supabase=window.supabase.createClient(
+
+SUPABASE_URL,
+
+SUPABASE_PUBLISHABLE_KEY
+
+);
 
 const {data,error}=await supabase
 
@@ -628,7 +884,13 @@ if(!name)return;
 
 const existing=[...grid.querySelectorAll(".profile-card")]
 
-.find(card=>(card.dataset.profileName||"").trim().toLowerCase()===name.toLowerCase());
+.find(card=>
+
+(card.dataset.profileName||"").trim().toLowerCase()
+
+===name.toLowerCase()
+
+);
 
 if(existing){
 
@@ -636,7 +898,13 @@ const image=safeImage(item.image_url);
 
 const img=existing.querySelector(".profile-photo");
 
-if(image&&img){img.src=image;img.alt=name;}
+if(image&&img){
+
+img.src=image;
+
+img.alt=name;
+
+}
 
 const heading=existing.querySelector("h3");
 
@@ -666,7 +934,9 @@ const cofounders=bySection("co_founder");
 
 if(cofounders.length){
 
-document.getElementById("coFounderGrid").innerHTML=cofounders.map(profileCard).join("");
+const grid=document.getElementById("coFounderGrid");
+
+grid.innerHTML=cofounders.map(profileCard).join("");
 
 }
 
@@ -744,9 +1014,19 @@ const cover=safeImage(album.photos[0]?.image_url);
 
 return `
 
-<article class="gallery-album-card" data-gallery-album="${esc(album.id)}">
+<article class="gallery-album-card"
 
-${cover?`<img src="${esc(cover)}" alt="${esc(album.title)}" loading="lazy">`:""}
+data-gallery-album="${esc(album.id)}">
+
+${cover?`
+
+<img src="${esc(cover)}"
+
+alt="${esc(album.title)}"
+
+loading="lazy">
+
+`:""}
 
 <h3>${esc(album.title)}</h3>
 
@@ -754,11 +1034,15 @@ ${cover?`<img src="${esc(cover)}" alt="${esc(album.title)}" loading="lazy">`:""}
 
 <span class="album-count">${album.photos.length} Photos</span>
 
-</article>`;
+</article>
+
+`;
 
 }).join("")}
 
-</div>`;
+</div>
+
+`;
 
 window.hbwGalleryAlbums=albums;
 
@@ -784,7 +1068,9 @@ target.innerHTML="<p>Photos coming soon.</p>";
 
 window.openGalleryAlbum=function(groupId){
 
-const album=(window.hbwGalleryAlbums||[]).find(a=>a.id===groupId);
+const album=(window.hbwGalleryAlbums||[])
+
+.find(a=>a.id===groupId);
 
 if(!album)return;
 
@@ -796,25 +1082,35 @@ view.style.display="block";
 
 document.getElementById("albumViewTitle").textContent=album.title;
 
-document.getElementById("albumViewDescription").textContent=album.description;
+document.getElementById("albumViewDescription").textContent=
 
-document.getElementById("albumPhotos").innerHTML=album.photos.map(photo=>{
+album.description;
+
+document.getElementById("albumPhotos").innerHTML=
+
+album.photos.map(photo=>{
 
 const image=safeImage(photo.image_url);
 
 return image?`
 
-<img src="${esc(image)}"
+<img
+
+src="${esc(image)}"
 
 alt="${esc(album.title)}"
 
 loading="lazy"
 
-data-photo-url="${esc(image)}">`:"";
+data-photo-url="${esc(image)}">
+
+`:"";
 
 }).join("");
 
-document.querySelectorAll("#albumPhotos [data-photo-url]").forEach(img=>{
+document.querySelectorAll("#albumPhotos [data-photo-url]")
+
+.forEach(img=>{
 
 img.addEventListener("click",()=>{
 
@@ -824,7 +1120,11 @@ window.open(img.dataset.photoUrl,"_blank","noopener");
 
 });
 
-document.getElementById("gallery").scrollIntoView({behavior:"smooth"});
+document.getElementById("gallery").scrollIntoView({
+
+behavior:"smooth"
+
+});
 
 };
 
@@ -836,7 +1136,11 @@ document.getElementById("galleryAlbumView").style.display="none";
 
 document.getElementById("galleryContent").style.display="block";
 
-document.getElementById("gallery").scrollIntoView({behavior:"smooth"});
+document.getElementById("gallery").scrollIntoView({
+
+behavior:"smooth"
+
+});
 
 };
 
@@ -868,7 +1172,13 @@ if(!name)return;
 
 const existing=[...grid.querySelectorAll(".sponsor-item")]
 
-.find(card=>(card.dataset.sponsorName||"").trim().toLowerCase()===name.toLowerCase());
+.find(card=>
+
+(card.dataset.sponsorName||"").trim().toLowerCase()
+
+===name.toLowerCase()
+
+);
 
 const image=safeImage(item.image_url);
 
@@ -888,11 +1198,21 @@ grid.insertAdjacentHTML("beforeend",`
 
 <div class="sponsor-item">
 
-${image?`<img src="${esc(image)}" alt="${esc(name)}" loading="lazy">`:""}
+${image?`
+
+<img src="${esc(image)}"
+
+alt="${esc(name)}"
+
+loading="lazy">
+
+`:""}
 
 <p>${esc(name)}</p>
 
-</div>`);
+</div>
+
+`);
 
 }
 
@@ -902,7 +1222,13 @@ ${image?`<img src="${esc(image)}" alt="${esc(name)}" loading="lazy">`:""}
 
 }catch(error){
 
-console.error("Published website content could not be loaded:",error);
+console.error(
+
+"Published website content could not be loaded:",
+
+error
+
+);
 
 }
 
