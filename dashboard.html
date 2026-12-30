@@ -1882,6 +1882,7 @@ if(active==="players"){
           <p><b>Sport:</b> ${esc(s.sport)}</p>
           <div style="display:flex;gap:20px;flex-wrap:wrap;margin:15px 0">
 
+  ${String(s.sport).toLowerCase() !== "badminton" ? `
   <div style="text-align:center;width:130px">
     <b>Team Manager</b>
     ${manager?.photo_url
@@ -1889,9 +1890,10 @@ if(active==="players"){
           alt="${esc(manager.full_name)}"
           style="width:110px;height:130px;object-fit:contain;
           background:white;border-radius:8px;display:block;margin:8px auto">`
-      : `<p>No Photo</p>`}
-    <b>${esc(manager?.full_name||"Not assigned")}</b>
+      : '<p>No Photo</p>'}
+    <b>${esc(manager?.full_name || "Not assigned")}</b>
   </div>
+  ` : ""}
 
   <div style="text-align:center;width:130px">
     <b>Team Captain</b>
@@ -1900,8 +1902,8 @@ if(active==="players"){
           alt="${esc(captain.full_name)}"
           style="width:110px;height:130px;object-fit:contain;
           background:white;border-radius:8px;display:block;margin:8px auto">`
-      : `<p>No Photo</p>`}
-    <b>${esc(captain?.full_name||"Not found")}</b>
+      : '<p>No Photo</p>'}
+    <b>${esc(captain?.full_name || "Not found")}</b>
   </div>
 
 </div>
