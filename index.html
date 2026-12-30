@@ -348,60 +348,6 @@ margin:12px auto
 
 }
 
-.dynamic-gallery{
-
-display:grid;
-
-grid-template-columns:repeat(auto-fit,minmax(190px,1fr));
-
-gap:16px;
-
-margin-top:25px
-
-}
-
-.dynamic-gallery .dynamic-card{
-
-margin:0;
-
-width:100%;
-
-display:flex;
-
-flex-direction:column;
-
-align-items:center
-
-}
-
-/* Gallery images: full image visible without cropping */
-
-.dynamic-gallery img{
-
-width:100%;
-
-height:260px;
-
-object-fit:contain;
-
-object-position:center;
-
-background:#fff;
-
-border-radius:8px;
-
-padding:5px
-
-}
-
-.dynamic-content a{
-
-color:#e8b83e;
-
-word-break:break-word
-
-}
-
 .dynamic-sponsors{
 
 display:flex;
@@ -520,6 +466,42 @@ flex:1
 
 }
 
+/* GALLERY DESCRIPTION */
+
+.gallery-description{
+
+max-width:900px;
+
+margin:20px auto 25px;
+
+text-align:center
+
+}
+
+.gallery-description p{
+
+color:#bbb;
+
+font-size:15px;
+
+line-height:1.8
+
+}
+
+/* GALLERY GRID */
+
+.dynamic-gallery{
+
+display:grid;
+
+grid-template-columns:repeat(3,minmax(0,1fr));
+
+gap:18px;
+
+margin-top:25px
+
+}
+
 .gallery-item{
 
 background:#1d1d25;
@@ -534,17 +516,19 @@ display:flex;
 
 flex-direction:column;
 
-align-items:center
+align-items:center;
+
+justify-content:center;
+
+min-width:0
 
 }
-
-/* Gallery card image: show entire photo */
 
 .gallery-item img{
 
 width:100%;
 
-height:260px;
+height:240px;
 
 object-fit:contain;
 
@@ -555,18 +539,6 @@ background:#fff;
 border-radius:8px;
 
 padding:5px
-
-}
-
-.gallery-item p{
-
-color:#bbb;
-
-font-size:14px;
-
-line-height:1.6;
-
-margin-top:12px
 
 }
 
@@ -616,6 +588,32 @@ margin-top:12px
 
 }
 
+@media(max-width:700px){
+
+.dynamic-gallery{
+
+grid-template-columns:repeat(2,minmax(0,1fr))
+
+}
+
+}
+
+@media(max-width:420px){
+
+.dynamic-gallery{
+
+grid-template-columns:1fr
+
+}
+
+.gallery-item img{
+
+height:250px
+
+}
+
+}
+
 @media(max-width:600px){
 
 header{
@@ -641,12 +639,6 @@ nav a{font-size:12px}
 .registration-box{padding:25px 15px}
 
 .profile-grid{grid-template-columns:1fr}
-
-.dynamic-gallery{
-
-grid-template-columns:repeat(auto-fit,minmax(150px,1fr))
-
-}
 
 }
 
@@ -1120,7 +1112,9 @@ alt="${esc(name)}"
 
 loading="lazy"
 
->`:""}
+>
+
+`:""}
 
 <h3>${esc(name)}</h3>
 
@@ -1310,7 +1304,13 @@ setText("missionDescription",missions[0].content?.body);
 
 }
 
-/* GALLERY */
+/* GALLERY
+
+   All published photos appear together on ONE page.
+
+   The common description is displayed only ONCE.
+
+*/
 
 const gallery=bySection("gallery");
 
@@ -1322,7 +1322,21 @@ const validGallery=gallery.filter(item=>safeImage(item.image_url));
 
 if(validGallery.length){
 
+// Get one common description from the first gallery record.
+
+const commonDescription=text(validGallery[0].content?.body);
+
 target.innerHTML=`
+
+${commonDescription?`
+
+<div class="gallery-description">
+
+<p>${esc(commonDescription)}</p>
+
+</div>
+
+`:""}
 
 <div class="dynamic-gallery">
 
@@ -1338,17 +1352,11 @@ return `
 
 src="${esc(image)}"
 
-alt="${esc(item.title||"Hamilton Bengal Warriors Gallery Photo")}"
+alt="Hamilton Bengal Warriors Gallery Photo"
 
 loading="lazy"
 
 >
-
-${item.content?.body?`
-
-<p>${esc(item.content.body)}</p>
-
-`:""}
 
 </article>
 
