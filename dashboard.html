@@ -1463,11 +1463,7 @@ html+=list.length?list.map(app=>`
 ${imgUrl(app.photo_url)?`<img class="preview" src="${imgUrl(app.photo_url)}" alt="Player photo">`:""}
 
 <p><b>Sport:</b> ${esc(app.sport)}</p>
-<button class="danger"
-  data-delete-squad="${esc(s.id)}"
-  data-squad-name="${esc(s.squad_name)}">
-  Delete Squad
-</button>
+
 <p><b>Email:</b> ${esc(app.email)}</p>
 
 <p><b>Phone:</b> ${esc(app.phone)}</p>
