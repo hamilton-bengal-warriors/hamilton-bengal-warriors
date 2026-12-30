@@ -1473,10 +1473,18 @@ ${imgUrl(app.photo_url)?`<img class="preview" src="${imgUrl(app.photo_url)}" alt
 <p><b>Submitted:</b> ${esc(app.created_at)}</p>
 
 ${app.status==="pending"?`
+<button data-approve="${esc(app.id)}">
+Approve & Add Player
+</button>
 
-<button data-approve="${esc(app.id)}">Approve & Add Player</button>
+<button class="secondary" data-reject="${esc(app.id)}">
+Reject
+</button>`:""}
 
-<button class="secondary" data-reject="${esc(app.id)}">Reject</button>`:""}
+<button class="danger"
+data-delete-app="${esc(app.id)}">
+Delete Application
+</button>
 
 </div>`).join(""):'<p class="muted">No player applications found.</p>';
 
@@ -1573,7 +1581,35 @@ if(error){alert(error.message);btn.disabled=false;return;}
 await showSection();
 
 });
+document.querySelectorAll("[data-delete-app]").forEach(btn=>{
+  btn.onclick=async()=>{
+    const id=btn.dataset.deleteApp;
 
+    if(!confirm("Delete this application permanently?"))return;
+
+    btn.disabled=true;
+
+    try{
+      const {error}=await db
+        .from("hwb_player_registrations")
+        .delete()
+        .eq("id",id);
+
+      if(error)throw error;
+
+      delete cache.hwb_player_registrations;
+
+      await counts();
+      await showSection();
+
+      alert("Application deleted successfully.");
+
+    }catch(e){
+      alert("Delete failed: "+e.message);
+      btn.disabled=false;
+    }
+  };
+});
 return;
 
 }
@@ -1692,7 +1728,11 @@ if(active==="players"){
 
     <hr>
     <h3>Existing Squads (${squads.length})</h3>
-    <div id="existingSquads"></div>
+<div id="existingSquads"></div>
+
+<hr>
+<h3>Published Players (${list.length})</h3>
+<div id="managedPlayers"></div>
   `;
 
   $("sectionBody").innerHTML=html;
@@ -1927,7 +1967,111 @@ ${squadPlayers.map(p=>`
       `;
     }).join("")
     :'<p class="muted">No squads created yet.</p>';
+// PLAYER MANAGEMENT DELETE
 
+  $("managedPlayers").innerHTML=list.length
+    ? list.map(p=>`
+      <div class="record">
+        <div style="display:flex;align-items:center;gap:15px;flex-wrap:wrap">
+          ${imgUrl(p.photo_url) ? `
+            <img src="${imgUrl(p.photo_url)}"
+              style="width:75px;height:90px;object-fit:contain;
+              background:white;border-radius:7px">
+          ` : ""}
+          <div>
+            <h3>${esc(p.full_name)}</h3>
+            <p><b>Sport:</b> ${esc(p.sport)}</p>
+            <p><b>Status:</b> ${esc(p.status)}</p>
+          </div>
+        </div>
+
+        <button class="danger"
+          data-delete-player="${esc(p.id)}">
+          Delete Player
+        </button>
+      </div>
+    `).join("")
+    : '<p class="muted">No published players found.</p>';
+
+  $("managedPlayers").querySelectorAll(
+    "[data-delete-player]"
+  ).forEach(btn=>btn.onclick=async()=>{
+
+    const id=btn.dataset.deletePlayer;
+    const player=list.find(p=>String(p.id)===String(id));
+
+    if(!player)return;
+
+    if(!confirm('Delete player "'+player.full_name+'"?'))return;
+
+    btn.disabled=true;
+    btn.textContent="Deleting...";
+
+    try{
+
+      const {data:squadsToUpdate,error:readError}=
+        await db.from("hwb_squads").select("*");
+
+      if(readError)throw readError;
+
+      for(const squad of squadsToUpdate||[]){
+
+        const ids=(squad.player_ids||[])
+          .filter(x=>String(x)!==String(id));
+
+        const manager=
+          String(squad.manager_player_id)===String(id)
+          ?null:squad.manager_player_id;
+
+        const captain=
+          String(squad.captain_player_id)===String(id)
+          ?null:squad.captain_player_id;
+
+        const vice=
+          String(squad.vice_captain_player_id)===String(id)
+          ?null:squad.vice_captain_player_id;
+
+        if(
+          ids.length!==(squad.player_ids||[]).length||
+          manager!==squad.manager_player_id||
+          captain!==squad.captain_player_id||
+          vice!==squad.vice_captain_player_id
+        ){
+
+          const {error}=await db.from("hwb_squads")
+            .update({
+              player_ids:ids,
+              manager_player_id:manager,
+              captain_player_id:captain,
+              vice_captain_player_id:vice
+            }).eq("id",squad.id);
+
+          if(error)throw error;
+        }
+      }
+
+      const {error}=await db.from("players")
+        .delete().eq("id",id);
+
+      if(error)throw error;
+
+      delete cache.players;
+      delete cache.hwb_squads;
+
+      await counts();
+      await showSection();
+
+      alert("Player deleted successfully.");
+
+    }catch(e){
+
+      alert("Delete failed: "+e.message);
+      btn.disabled=false;
+      btn.textContent="Delete Player";
+
+    }
+
+  });
   renderChoices();
   return;
 }
