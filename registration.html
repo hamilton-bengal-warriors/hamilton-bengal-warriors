@@ -56,13 +56,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
 
 .remove{background:#555;margin-top:10px}
 
-@media(max-width:600px){
-
-.container{padding:12px}
-
-.panel{padding:16px}
-
-}
+@media(max-width:600px){.container{padding:12px}.panel{padding:16px}}
 
 </style>
 
@@ -161,6 +155,12 @@ Select your sport and registration type. Tournament options will match your sele
 <label>Phone Number *</label>
 
 <input id="playerPhone" type="tel">
+
+<p class="note">
+
+Your application will be sent to the Hamilton Bengal Warriors admin team for review. Your player profile will only be added after approval.
+
+</p>
 
 </div>
 
@@ -266,11 +266,7 @@ Captain must be selected from the submitted players. The captain is included in 
 
 <textarea id="notes" rows="3"></textarea>
 
-<button class="submit" id="submitBtn" type="submit">
-
-SUBMIT REGISTRATION
-
-</button>
+<button class="submit" id="submitBtn" type="submit">SUBMIT REGISTRATION</button>
 
 <div id="message"></div>
 
@@ -316,11 +312,11 @@ const captainSelect = $("captainSelect");
 
 const limits = {
 
-  cricket: 20,
+  cricket:20,
 
-  football: 15,
+  football:15,
 
-  badminton: 4
+  badminton:4
 
 };
 
@@ -334,7 +330,7 @@ let playerCount = 0;
 
 let approvedTeams = [];
 
-function showMessage(message, success=false) {
+function showMessage(message,success=false){
 
   messageBox.textContent = message;
 
@@ -344,19 +340,19 @@ function showMessage(message, success=false) {
 
 }
 
-function hideMessage() {
+function hideMessage(){
 
   messageBox.style.display = "none";
 
 }
 
-function selectedTournament() {
+function selectedTournament(){
 
   return tournaments.find(t => String(t.id) === tournamentSelect.value);
 
 }
 
-async function loadTournaments() {
+async function loadTournaments(){
 
   const {data,error} = await db
 
@@ -368,7 +364,7 @@ async function loadTournaments() {
 
     .order("name");
 
-  if(error) {
+  if(error){
 
     showMessage("Tournament loading error: " + error.message);
 
@@ -382,11 +378,9 @@ async function loadTournaments() {
 
 }
 
-function renderTournaments() {
+function renderTournaments(){
 
-  tournamentSelect.innerHTML =
-
-    '<option value="">Select Tournament</option>';
+  tournamentSelect.innerHTML = '<option value="">Select Tournament</option>';
 
   tournamentSelect.disabled = !selectedSport;
 
@@ -408,7 +402,7 @@ function renderTournaments() {
 
   });
 
-  if(selectedSport && filtered.length === 0) {
+  if(selectedSport && filtered.length === 0){
 
     tournamentSelect.innerHTML =
 
@@ -418,7 +412,7 @@ function renderTournaments() {
 
 }
 
-function updateSport() {
+function updateSport(){
 
   sportDisplay.value = selectedSport
 
@@ -428,7 +422,7 @@ function updateSport() {
 
 }
 
-function updateFormSections() {
+function updateFormSections(){
 
   playerRegistration.style.display =
 
@@ -456,7 +450,7 @@ function updateFormSections() {
 
   requiredFields.forEach(id => $(id).required = false);
 
-  if(registrationType === "hbw") {
+  if(registrationType === "hbw"){
 
     ["singlePlayerName","singlePlayerPhoto","playerEmail","playerPhone"]
 
@@ -464,7 +458,7 @@ function updateFormSections() {
 
   }
 
-  if(registrationType === "other") {
+  if(registrationType === "other"){
 
     ["teamName","contactName","teamEmail","teamPhone"]
 
@@ -472,7 +466,7 @@ function updateFormSections() {
 
   }
 
-  if(registrationType === "squad") {
+  if(registrationType === "squad"){
 
     ["registeredTeam","managerName","managerPhoto","teamLogo","captainSelect"]
 
@@ -484,7 +478,7 @@ function updateFormSections() {
 
 }
 
-sportChoice.addEventListener("change", () => {
+sportChoice.addEventListener("change",()=>{
 
   selectedSport = sportChoice.value;
 
@@ -506,7 +500,7 @@ sportChoice.addEventListener("change", () => {
 
 });
 
-typeChoice.addEventListener("change", () => {
+typeChoice.addEventListener("change",()=>{
 
   registrationType = typeChoice.value;
 
@@ -516,7 +510,7 @@ typeChoice.addEventListener("change", () => {
 
 });
 
-tournamentSelect.addEventListener("change", async () => {
+tournamentSelect.addEventListener("change",async()=>{
 
   registeredTeam.innerHTML =
 
@@ -524,7 +518,7 @@ tournamentSelect.addEventListener("change", async () => {
 
   approvedTeams = [];
 
-  if(registrationType === "squad") {
+  if(registrationType === "squad"){
 
     await loadApprovedTeams();
 
@@ -532,7 +526,7 @@ tournamentSelect.addEventListener("change", async () => {
 
 });
 
-async function loadApprovedTeams() {
+async function loadApprovedTeams(){
 
   const t = selectedTournament();
 
@@ -546,11 +540,11 @@ async function loadApprovedTeams() {
 
     "get_approved_tournament_teams",
 
-    {p_tournament_id: t.id}
+    {p_tournament_id:t.id}
 
   );
 
-  if(error) {
+  if(error){
 
     registeredTeam.innerHTML =
 
@@ -574,7 +568,7 @@ async function loadApprovedTeams() {
 
     '<option value="">Choose Approved Team</option>';
 
-  approvedTeams.forEach(team => {
+  approvedTeams.forEach(team=>{
 
     const option = document.createElement("option");
 
@@ -586,7 +580,7 @@ async function loadApprovedTeams() {
 
   });
 
-  if(approvedTeams.length === 0) {
+  if(approvedTeams.length === 0){
 
     registeredTeam.innerHTML =
 
@@ -596,7 +590,7 @@ async function loadApprovedTeams() {
 
 }
 
-registeredTeam.addEventListener("change", () => {
+registeredTeam.addEventListener("change",()=>{
 
   const team = approvedTeams.find(
 
@@ -608,7 +602,7 @@ registeredTeam.addEventListener("change", () => {
 
 });
 
-function updatePlayerLimit() {
+function updatePlayerLimit(){
 
   const limit = limits[selectedSport];
 
@@ -616,9 +610,7 @@ function updatePlayerLimit() {
 
     ? "Maximum " + limit + " players for " +
 
-      selectedSport.toUpperCase() +
-
-      ". Team Manager is separate."
+      selectedSport.toUpperCase() + ". Team Manager is separate."
 
     : "Choose a sport to see the player limit.";
 
@@ -634,7 +626,7 @@ function updatePlayerLimit() {
 
 }
 
-function refreshCaptainOptions() {
+function refreshCaptainOptions(){
 
   const names = [...document.querySelectorAll(".player-name")];
 
@@ -644,21 +636,19 @@ function refreshCaptainOptions() {
 
     '<option value="">Choose Captain</option>';
 
-  names.forEach((input,index) => {
+  names.forEach((input,index)=>{
 
     const option = document.createElement("option");
 
     option.value = String(index);
 
-    option.textContent = input.value.trim() ||
-
-      "Player " + (index + 1);
+    option.textContent = input.value.trim() || "Player " + (index + 1);
 
     captainSelect.appendChild(option);
 
   });
 
-  if(previous && Number(previous) < names.length) {
+  if(previous && Number(previous) < names.length){
 
     captainSelect.value = previous;
 
@@ -666,11 +656,11 @@ function refreshCaptainOptions() {
 
 }
 
-function addPlayer() {
+function addPlayer(){
 
   const limit = limits[selectedSport];
 
-  if(!limit) {
+  if(!limit){
 
     showMessage("Please choose a sport first.");
 
@@ -678,7 +668,7 @@ function addPlayer() {
 
   }
 
-  if(playerCount >= limit) {
+  if(playerCount >= limit){
 
     showMessage("Maximum " + limit + " players allowed.");
 
@@ -736,13 +726,13 @@ function addPlayer() {
 
   removeBtn.textContent = "Remove Player";
 
-  removeBtn.addEventListener("click",() => {
+  removeBtn.addEventListener("click",()=>{
 
     div.remove();
 
     playerCount = document.querySelectorAll(".player").length;
 
-    [...document.querySelectorAll(".player h3")].forEach((h,i) => {
+    [...document.querySelectorAll(".player h3")].forEach((h,i)=>{
 
       h.textContent = "Player " + (i + 1);
 
@@ -770,19 +760,19 @@ function addPlayer() {
 
 addPlayerBtn.addEventListener("click",addPlayer);
 
-async function uploadImage(file,folder) {
+async function uploadImage(file,folder){
 
   if(!file) throw new Error("An image is missing.");
 
   const allowed = ["image/jpeg","image/png","image/webp"];
 
-  if(!allowed.includes(file.type)) {
+  if(!allowed.includes(file.type)){
 
     throw new Error("Only JPG, PNG or WEBP images are allowed.");
 
   }
 
-  if(file.size > 5 * 1024 * 1024) {
+  if(file.size > 5 * 1024 * 1024){
 
     throw new Error("Each image must be smaller than 5 MB.");
 
@@ -816,7 +806,7 @@ async function uploadImage(file,folder) {
 
 }
 
-$("registrationForm").addEventListener("submit",async e => {
+$("registrationForm").addEventListener("submit",async e=>{
 
   e.preventDefault();
 
@@ -826,7 +816,7 @@ $("registrationForm").addEventListener("submit",async e => {
 
   const t = selectedTournament();
 
-  if(!selectedSport || !registrationType) {
+  if(!selectedSport || !registrationType){
 
     showMessage("Please choose sport and registration type.");
 
@@ -834,7 +824,7 @@ $("registrationForm").addEventListener("submit",async e => {
 
   }
 
-  if(!t) {
+  if(!t){
 
     showMessage("Please select an available tournament.");
 
@@ -846,7 +836,7 @@ $("registrationForm").addEventListener("submit",async e => {
 
   submitBtn.textContent = "Submitting...";
 
-  try {
+  try{
 
     let teamName = "";
 
@@ -858,57 +848,105 @@ $("registrationForm").addEventListener("submit",async e => {
 
     const details = {
 
-      registration_type: registrationType,
+      registration_type:registrationType,
 
-      sport: selectedSport,
+      sport:selectedSport,
 
-      additional_notes: $("notes").value.trim(),
+      additional_notes:$("notes").value.trim(),
 
-      team_logo: null,
+      team_logo:null,
 
-      manager: null,
+      manager:null,
 
-      captain_name: null,
+      captain_name:null,
 
-      players: []
+      players:[]
 
     };
 
     // HWB PLAYER REGISTRATION
 
-    if(registrationType === "hbw") {
+    if(registrationType === "hbw"){
 
       const playerName = $("singlePlayerName").value.trim();
 
       const photo = $("singlePlayerPhoto").files[0];
 
-      if(!playerName || !photo) {
+      const playerEmail = $("playerEmail").value.trim();
 
-        throw new Error("Enter player name and upload photo.");
+      const playerPhone = $("playerPhone").value.trim();
+
+      if(!playerName || !photo || !playerEmail || !playerPhone){
+
+        throw new Error("Please complete all HWB player details.");
 
       }
 
-      details.players.push({
+      const photoUrl = await uploadImage(photo,"player-photos");
 
-        name:playerName,
+      const {error} = await db
 
-        photo:await uploadImage(photo,"player-photos")
+        .from("hwb_player_registrations")
 
-      });
+        .insert([{
 
-      teamName = "Hamilton Bengal Warriors";
+          player_name:playerName,
 
-      contactName = playerName;
+          sport:selectedSport,
 
-      email = $("playerEmail").value.trim();
+          tournament_id:t.id,
 
-      phone = $("playerPhone").value.trim();
+          photo_url:photoUrl,
+
+          email:playerEmail,
+
+          phone:playerPhone,
+
+          status:"pending"
+
+        }]);
+
+      if(error) throw error;
+
+      showMessage(
+
+        "HWB Player Registration submitted successfully! Your application is pending admin approval.",
+
+        true
+
+      );
+
+      $("registrationForm").reset();
+
+      selectedSport = "";
+
+      registrationType = "";
+
+      sportDisplay.value = "";
+
+      tournamentSelect.innerHTML =
+
+        '<option value="">First choose sport</option>';
+
+      tournamentSelect.disabled = true;
+
+      registeredTeam.innerHTML =
+
+        '<option value="">First select sport and tournament</option>';
+
+      approvedTeams = [];
+
+      updateFormSections();
+
+      updatePlayerLimit();
+
+      return;
 
     }
 
     // TOURNAMENT TEAM REGISTRATION
 
-    if(registrationType === "other") {
+    if(registrationType === "other"){
 
       teamName = $("teamName").value.trim();
 
@@ -922,7 +960,7 @@ $("registrationForm").addEventListener("submit",async e => {
 
     // FULL SQUAD SUBMISSION
 
-    if(registrationType === "squad") {
+    if(registrationType === "squad"){
 
       const team = approvedTeams.find(
 
@@ -930,7 +968,7 @@ $("registrationForm").addEventListener("submit",async e => {
 
       );
 
-      if(!team) {
+      if(!team){
 
         throw new Error("Please select an approved team.");
 
@@ -948,7 +986,7 @@ $("registrationForm").addEventListener("submit",async e => {
 
       const logoFile = $("teamLogo").files[0];
 
-      if(!managerPhotoFile || !logoFile) {
+      if(!managerPhotoFile || !logoFile){
 
         throw new Error("Manager photo and team logo are required.");
 
@@ -968,13 +1006,13 @@ $("registrationForm").addEventListener("submit",async e => {
 
       const photos = [...document.querySelectorAll(".player-photo")];
 
-      if(!names.length) {
+      if(!names.length){
 
         throw new Error("Please add at least one player.");
 
       }
 
-      if(names.length > limits[selectedSport]) {
+      if(names.length > limits[selectedSport]){
 
         throw new Error("Player limit exceeded.");
 
@@ -992,19 +1030,19 @@ $("registrationForm").addEventListener("submit",async e => {
 
         captainIndex >= names.length
 
-      ) {
+      ){
 
         throw new Error("Please select a team captain.");
 
       }
 
-      for(let i=0;i<names.length;i++) {
+      for(let i=0;i<names.length;i++){
 
         const name = names[i].value.trim();
 
         const photo = photos[i].files[0];
 
-        if(!name || !photo) {
+        if(!name || !photo){
 
           throw new Error("Every player needs a name and photo.");
 
@@ -1022,7 +1060,7 @@ $("registrationForm").addEventListener("submit",async e => {
 
         details.players.push(player);
 
-        if(i === captainIndex) {
+        if(i === captainIndex){
 
           details.captain_name = name;
 
@@ -1088,11 +1126,11 @@ $("registrationForm").addEventListener("submit",async e => {
 
     updatePlayerLimit();
 
-  } catch(error) {
+  }catch(error){
 
     showMessage("Registration failed: " + error.message);
 
-  } finally {
+  }finally{
 
     submitBtn.disabled = false;
 
