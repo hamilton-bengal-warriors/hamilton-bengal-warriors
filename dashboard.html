@@ -1880,9 +1880,31 @@ if(active==="players"){
         <div class="record">
           <h3>${esc(s.squad_name)}</h3>
           <p><b>Sport:</b> ${esc(s.sport)}</p>
-          <p><b>Team Manager:</b> ${esc(manager?.full_name||"Not assigned")}</p>
-          <p><b>Captain:</b> ${esc(captain?.full_name||"Not found")}</p>
-          <p><b>Players (${squadPlayers.length}):</b></p>
+          <div style="display:flex;gap:20px;flex-wrap:wrap;margin:15px 0">
+
+  <div style="text-align:center;width:130px">
+    <b>Team Manager</b>
+    ${manager?.photo_url
+      ? `<img src="${esc(manager.photo_url)}"
+          alt="${esc(manager.full_name)}"
+          style="width:110px;height:130px;object-fit:contain;
+          background:white;border-radius:8px;display:block;margin:8px auto">`
+      : `<p>No Photo</p>`}
+    <b>${esc(manager?.full_name||"Not assigned")}</b>
+  </div>
+
+  <div style="text-align:center;width:130px">
+    <b>Team Captain</b>
+    ${captain?.photo_url
+      ? `<img src="${esc(captain.photo_url)}"
+          alt="${esc(captain.full_name)}"
+          style="width:110px;height:130px;object-fit:contain;
+          background:white;border-radius:8px;display:block;margin:8px auto">`
+      : `<p>No Photo</p>`}
+    <b>${esc(captain?.full_name||"Not found")}</b>
+  </div>
+
+</div>
 <div style="display:flex;flex-wrap:wrap;gap:12px">
 ${squadPlayers.map(p=>`
   <div style="width:120px;text-align:center;
