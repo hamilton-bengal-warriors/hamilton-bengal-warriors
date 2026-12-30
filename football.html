@@ -8,7 +8,7 @@
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-<title>Badminton | Hamilton Bengal Warriors</title>
+<title>Football | Hamilton Bengal Warriors</title>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
@@ -20,35 +20,17 @@
 
 body{margin:0;font-family:Arial,sans-serif;background:#101014;color:white}
 
-header{
-
- background:#191919;padding:20px;text-align:center;
-
- border-bottom:3px solid #d71920
-
-}
+header{background:#191919;padding:20px;text-align:center;border-bottom:3px solid #d71920}
 
 header h1{color:#f5c542;margin:5px}
 
-nav{
-
- display:flex;flex-wrap:wrap;justify-content:center;
-
- background:#252525;gap:8px;padding:12px
-
-}
+nav{display:flex;flex-wrap:wrap;justify-content:center;background:#252525;gap:8px;padding:12px}
 
 nav a{color:white;text-decoration:none;padding:10px;font-size:14px}
 
 nav a:hover{background:#d71920;border-radius:5px}
 
-.hero{
-
- text-align:center;padding:65px 15px;
-
- background:linear-gradient(120deg,#171717,#651014)
-
-}
+.hero{text-align:center;padding:65px 15px;background:linear-gradient(120deg,#171717,#651014)}
 
 .hero h2{font-size:35px;color:#f5c542}
 
@@ -70,17 +52,9 @@ footer{text-align:center;background:#191919;padding:20px;color:#bbb}
 
 .squad-overlay>h2{text-align:center;font-size:30px;margin-bottom:25px}
 
-/* POSTER DESIGN */
-
 .squad-poster{
 
- width:794px;
-
- min-height:1123px;
-
- margin:35px auto;
-
- padding:24px;
+ width:794px;min-height:1123px;margin:35px auto;padding:24px;
 
  overflow:hidden;
 
@@ -88,11 +62,9 @@ footer{text-align:center;background:#191919;padding:20px;color:#bbb}
 
  linear-gradient(rgba(5,8,18,.88),rgba(5,8,18,.96)),
 
- url("https://images.unsplash.com/photo-1626224583764-f87db24ac4ea?auto=format&fit=crop&w=1600&q=85") center/cover;
+ url("https://images.unsplash.com/photo-1522778119026-d647f0596c20?auto=format&fit=crop&w=1600&q=85") center/cover;
 
- border:4px solid #d71920;
-
- border-radius:14px;
+ border:4px solid #d71920;border-radius:14px;
 
  box-shadow:0 0 28px rgba(245,197,66,.25);
 
@@ -100,15 +72,7 @@ footer{text-align:center;background:#191919;padding:20px;color:#bbb}
 
 }
 
-.poster-top{
-
- text-align:center;
-
- padding:10px;
-
- border-bottom:2px solid #f5c542
-
-}
+.poster-top{text-align:center;padding:10px;border-bottom:2px solid #f5c542}
 
 .poster-top h2{font-size:27px;color:#f5c542;margin:8px 0}
 
@@ -116,25 +80,19 @@ footer{text-align:center;background:#191919;padding:20px;color:#bbb}
 
 .poster-flag{
 
- display:inline-flex;
+ display:inline-flex;width:38px;height:24px;
 
- width:38px;height:24px;
+ background:#006a4e;justify-content:center;
 
- background:#006a4e;
-
- justify-content:center;align-items:center;
-
- vertical-align:middle;margin-right:8px
+ align-items:center;vertical-align:middle;margin-right:8px;
 
 }
 
 .poster-flag:after{
 
- content:"";
+ content:"";width:12px;height:12px;
 
- width:12px;height:12px;
-
- background:#f42a41;border-radius:50%
+ background:#f42a41;border-radius:50%;
 
 }
 
@@ -144,47 +102,33 @@ footer{text-align:center;background:#191919;padding:20px;color:#bbb}
 
  background:linear-gradient(90deg,#790d15,#d71920,#790d15);
 
- border:2px solid #f5c542;
+ border:2px solid #f5c542;border-radius:25px;
 
- border-radius:25px;
+ padding:10px;margin:15px auto;max-width:650px;
 
- padding:10px;margin:15px auto;
-
- max-width:650px;font-size:16px;font-weight:bold
+ font-size:16px;font-weight:bold;
 
 }
 
 .poster-team{
 
- display:flex;
+ display:flex;align-items:center;justify-content:center;
 
- align-items:center;
-
- justify-content:center;
-
- flex-wrap:wrap;
-
- gap:14px;
+ flex-wrap:wrap;gap:14px;
 
  background:linear-gradient(120deg,#151515,#3b1118);
 
- border:2px solid #f5c542;
-
- border-radius:14px;
-
- padding:12px
+ border:2px solid #f5c542;border-radius:14px;padding:12px;
 
 }
 
 .poster-logo{
 
- width:92px;height:92px;
+ width:92px;height:92px;object-fit:contain;
 
- object-fit:contain;
+ background:white;border-radius:50%;padding:4px;
 
- background:white;border-radius:50%;
-
- padding:4px;border:3px solid #f5c542
+ border:3px solid #f5c542;
 
 }
 
@@ -192,91 +136,53 @@ footer{text-align:center;background:#191919;padding:20px;color:#bbb}
 
  color:#f5c542;font-size:25px;
 
- text-align:center;margin:5px
+ text-align:center;margin:5px;
 
 }
 
 .poster-section-title{
 
- text-align:center;
+ text-align:center;color:#f5c542;font-size:16px;
 
- color:#f5c542;
-
- font-size:16px;
-
- margin:16px 0 10px;
-
- padding:8px;
+ margin:16px 0 10px;padding:8px;
 
  background:linear-gradient(90deg,#8b111b,#3a1017,#8b111b);
 
- border:1px solid #f5c542;
-
- border-radius:25px
+ border:1px solid #f5c542;border-radius:25px;
 
 }
 
-/* CAPTAIN */
+.poster-leaders{
 
-.poster-captain{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;
 
- max-width:300px;
+}
 
- margin:0 auto;
+.poster-person{
 
  text-align:center;
 
  background:linear-gradient(145deg,#292938,#45151e);
 
- border:2px solid #bd963e;
-
- border-radius:12px;
-
- padding:10px
+ border:2px solid #bd963e;border-radius:12px;padding:9px;
 
 }
 
-.poster-captain img{
+.poster-person img{
 
- width:125px;
+ width:125px;height:125px;
 
- height:125px;
+ object-fit:contain;object-position:center center;
 
- object-fit:contain;
+ background:white;padding:3px;
 
- object-position:center center;
-
- background:white;
-
- padding:3px;
-
- border:2px solid #f5c542;
-
- border-radius:9px
+ border:2px solid #f5c542;border-radius:9px;
 
 }
 
-.poster-captain h3{
+.poster-person h3{color:#f5c542;margin:5px 0;font-size:14px}
 
- color:#f5c542;
-
- margin:5px 0;
-
- font-size:14px
-
-}
-
-.poster-captain p{
-
- font-weight:bold;
-
- font-size:14px;
-
- margin:6px 0
-
-}
-
-/* PLAYER GRID */
+.poster-person p{font-weight:bold;font-size:14px;margin:6px 0}
 
 .poster-players{
 
@@ -284,99 +190,61 @@ footer{text-align:center;background:#191919;padding:20px;color:#bbb}
 
  grid-template-columns:repeat(4,minmax(0,1fr));
 
- gap:8px
+ gap:8px;
 
 }
 
 .poster-player{
 
- text-align:center;
-
- padding:7px;
+ text-align:center;padding:7px;
 
  background:linear-gradient(145deg,#292938,#17171e);
 
- border:1px solid #bd963e;
+ border:1px solid #bd963e;border-radius:9px;
 
- border-radius:9px;
-
- break-inside:avoid
+ break-inside:avoid;
 
 }
 
-/* KEEP ORIGINAL PHOTO RATIO */
-
 .poster-player img{
 
- display:block;
+ display:block;width:100%;height:110px;
 
- width:100%;
+ object-fit:contain;object-position:center center;
 
- height:110px;
+ background:#fff;padding:3px;
 
- object-fit:contain;
-
- object-position:center center;
-
- background:#fff;
-
- padding:3px;
-
- border:2px solid #f5c542;
-
- border-radius:7px
+ border:2px solid #f5c542;border-radius:7px;
 
 }
 
 .poster-player p{
 
- font-size:11px;
+ font-size:11px;font-weight:bold;
 
- font-weight:bold;
-
- overflow-wrap:anywhere;
-
- margin:6px 0 2px;
-
- line-height:1.2
+ overflow-wrap:anywhere;margin:6px 0 2px;line-height:1.2;
 
 }
 
 .poster-player small{
 
- display:inline-block;
+ display:inline-block;background:#d71920;color:white;
 
- background:#d71920;
+ padding:3px 8px;border-radius:15px;
 
- color:white;
-
- padding:3px 8px;
-
- border-radius:15px;
-
- font-size:9px;
-
- font-weight:bold
+ font-size:9px;font-weight:bold;
 
 }
 
 .poster-footer{
 
- text-align:center;
+ text-align:center;color:#f5c542;
 
- color:#f5c542;
+ border-top:2px solid #f5c542;margin-top:15px;
 
- border-top:2px solid #f5c542;
+ padding-top:10px;font-weight:bold;
 
- margin-top:15px;
-
- padding-top:10px;
-
- font-weight:bold;
-
- letter-spacing:1.5px;
-
- font-size:11px
+ letter-spacing:1.5px;font-size:11px;
 
 }
 
@@ -386,19 +254,11 @@ footer{text-align:center;background:#191919;padding:20px;color:#bbb}
 
  background:linear-gradient(90deg,#9e151b,#d71920);
 
- color:white;
+ color:white;border:2px solid #f5c542;
 
- border:2px solid #f5c542;
+ padding:14px 25px;border-radius:12px;
 
- padding:14px 25px;
-
- border-radius:12px;
-
- font-size:16px;
-
- font-weight:bold;
-
- cursor:pointer
+ font-size:16px;font-weight:bold;cursor:pointer;
 
 }
 
@@ -406,37 +266,21 @@ footer{text-align:center;background:#191919;padding:20px;color:#bbb}
 
 .loading-squad{text-align:center;color:#f5c542;padding:30px}
 
-.error-message{text-align:center;color:#ffaaaa;padding:25px}
-
-/* TABLET */
+.error-message{text-align:center;color:#ffaaaa;padding:25px;overflow-wrap:anywhere}
 
 @media(min-width:701px) and (max-width:1024px){
 
- .squad-poster{
-
-  width:100%;
-
-  max-width:794px
-
- }
+ .squad-poster{width:100%;max-width:794px}
 
 }
-
-/* MOBILE */
 
 @media(max-width:700px){
 
  .squad-poster{
 
-  width:100%;
+  width:100%;max-width:100%;min-height:0;
 
-  max-width:100%;
-
-  min-height:0;
-
-  padding:12px;
-
-  margin:20px auto
+  padding:12px;margin:20px auto;
 
  }
 
@@ -444,43 +288,21 @@ footer{text-align:center;background:#191919;padding:20px;color:#bbb}
 
   grid-template-columns:repeat(2,minmax(0,1fr));
 
-  gap:9px
+  gap:9px;
 
  }
 
- .poster-player img{
+ .poster-player img{height:110px}
 
-  height:110px
-
- }
-
- .poster-captain img{
-
-  width:110px;
-
-  height:110px
-
- }
+ .poster-person img{width:110px;height:110px}
 
  .poster-team{padding:12px}
 
- .poster-logo{
-
-  width:90px;
-
-  height:90px
-
- }
+ .poster-logo{width:90px;height:90px}
 
  .poster-top p{letter-spacing:1px}
 
- .download-btn{
-
-  width:100%;
-
-  max-width:350px
-
- }
+ .download-btn{width:100%;max-width:350px}
 
 }
 
@@ -494,7 +316,7 @@ footer{text-align:center;background:#191919;padding:20px;color:#bbb}
 
 <h1>HAMILTON BENGAL WARRIORS</h1>
 
-<p>🏸 BADMINTON CLUB | HAMILTON, NEW ZEALAND</p>
+<p>⚽ FOOTBALL CLUB | HAMILTON, NEW ZEALAND</p>
 
 </header>
 
@@ -522,11 +344,11 @@ footer{text-align:center;background:#191919;padding:20px;color:#bbb}
 
 <div class="hero" id="home">
 
-<h2>🏸 BADMINTON</h2>
+<h2>⚽ FOOTBALL</h2>
 
 <p>One Team • One Dream • One Community</p>
 
-<p>Welcome to Hamilton Bengal Warriors Badminton</p>
+<p>Welcome to Hamilton Bengal Warriors Football</p>
 
 </div>
 
@@ -538,7 +360,7 @@ footer{text-align:center;background:#191919;padding:20px;color:#bbb}
 
 <p>Hamilton, Waikato, New Zealand</p>
 
-<p>Badminton venue and court locations will be updated here.</p>
+<p>Match venue details will be updated here.</p>
 
 </div>
 
@@ -548,11 +370,11 @@ footer{text-align:center;background:#191919;padding:20px;color:#bbb}
 
 <div class="squad-overlay">
 
-<h2>🏆 OFFICIAL BADMINTON TEAM SQUAD</h2>
+<h2>🏆 OFFICIAL FOOTBALL TEAM SQUAD</h2>
 
 <div id="squad-container">
 
-<p class="loading-squad">Loading approved Badminton team squads...</p>
+<p class="loading-squad">Loading approved Football team squads...</p>
 
 </div>
 
@@ -566,7 +388,7 @@ footer{text-align:center;background:#191919;padding:20px;color:#bbb}
 
 <div class="card">
 
-<p>Upcoming badminton matches will appear here.</p>
+<p>Upcoming football match schedules will appear here.</p>
 
 </div>
 
@@ -580,21 +402,15 @@ footer{text-align:center;background:#191919;padding:20px;color:#bbb}
 
 <tr>
 
-<th>Position</th>
-
-<th>Player / Team</th>
-
-<th>Played</th>
-
-<th>Won</th>
-
-<th>Lost</th>
-
-<th>Points</th>
+<th>Team</th><th>Played</th><th>Won</th><th>Points</th>
 
 </tr>
 
-<tr><td colspan="6">Rankings will be updated here.</td></tr>
+<tr>
+
+<td colspan="4">League table will be updated here.</td>
+
+</tr>
 
 </table>
 
@@ -606,7 +422,7 @@ footer{text-align:center;background:#191919;padding:20px;color:#bbb}
 
 <div class="card">
 
-<p>Badminton match results will appear here.</p>
+<p>Football match results and scorecards will appear here.</p>
 
 </div>
 
@@ -614,11 +430,11 @@ footer{text-align:center;background:#191919;padding:20px;color:#bbb}
 
 <section id="rules">
 
-<h2>📋 Badminton Rules</h2>
+<h2>📋 Football Rules</h2>
 
 <div class="card">
 
-<p>Official tournament rules and regulations will be published here.</p>
+<p>Official tournament rules and playing conditions will be published here.</p>
 
 </div>
 
@@ -646,7 +462,7 @@ footer{text-align:center;background:#191919;padding:20px;color:#bbb}
 
 <p>HAMILTON • NEW ZEALAND</p>
 
-<p>UNITED BY SPORT • UNITED BY COMMUNITY</p>
+<p>UNITED BY SPORT 🇧🇩</p>
 
 </footer>
 
@@ -658,23 +474,13 @@ const SUPABASE_URL="https://zcmittelzvkgheruzuoj.supabase.co";
 
 const SUPABASE_KEY="sb_publishable_1-FLXWD_2rPjuDb_b2NSrw_jmtO6f9c";
 
-const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
-
 const container=document.getElementById("squad-container");
 
 function safe(value){
 
- return String(value||"").replace(/[&<>"']/g,c=>({
+ return String(value??"").replace(/[&<>"']/g,c=>({
 
- "&":"&amp;",
-
- "<":"&lt;",
-
- ">":"&gt;",
-
- '"':"&quot;",
-
- "'":"&#39;"
+  "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
 
  }[c]));
 
@@ -686,7 +492,7 @@ function validPhoto(url){
 
 }
 
-function parseNotes(value){
+function parseObject(value){
 
  if(typeof value==="string"){
 
@@ -694,57 +500,79 @@ function parseNotes(value){
 
  }
 
- return value||{};
+ return value&&typeof value==="object"?value:{};
 
 }
 
 try{
 
- const [regResult,tourResult]=await Promise.all([
+ if(!window.supabase)throw new Error("Supabase library did not load.");
 
-  db.from("registrations").select("*").eq("status","approved"),
+ const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 
-  db.from("tournaments").select("id,name")
+ // Read approved squads from the public view only.
 
- ]);
+ const {data:rows,error}=await db
 
- if(regResult.error)throw regResult.error;
+  .from("public_approved_squads")
 
- if(tourResult.error)throw tourResult.error;
+  .select("*");
 
- const tournaments=tourResult.data||[];
+ if(error)throw error;
 
- const squads=(regResult.data||[]).map(row=>({
+ // Tournament names are optional; squad display still works if lookup fails.
 
-  row,
+ let tournaments=[];
 
-  notes:parseNotes(row.notes)
+ try{
 
- })).filter(({row,notes})=>{
+  const result=await db.from("tournaments").select("id,name");
 
-  const sport=String(notes.sport||row.sport||"").toLowerCase();
+  if(!result.error)tournaments=result.data||[];
 
-  const type=String(notes.registration_type||"").toLowerCase();
+ }catch(e){
 
-  return sport==="badminton"&&
+  console.warn("Tournament lookup unavailable:",e);
 
-   Array.isArray(notes.players)&&
+ }
 
-   notes.players.length>0&&
+ const squads=(rows||[]).map(row=>{
 
-   (type.includes("squad")||type.includes("team"));
+  const notes=parseObject(row.notes);
 
- });
+  const players=Array.isArray(row.players)?row.players:
+
+                Array.isArray(notes.players)?notes.players:[];
+
+  return {
+
+   row,
+
+   notes,
+
+   players,
+
+   sport:String(row.sport||notes.sport||"").toLowerCase()
+
+  };
+
+ }).filter(item=>
+
+  item.sport==="football" && item.players.length>0
+
+ );
 
  if(!squads.length){
 
-  container.innerHTML='<p class="loading-squad">No approved Badminton team squads available yet.</p>';
+  container.innerHTML='<p class="loading-squad">No approved Football team squads available yet.</p>';
 
   return;
 
  }
 
- container.innerHTML=squads.map(({row,notes},index)=>{
+ container.innerHTML=squads.map((item,index)=>{
+
+  const {row,notes,players}=item;
 
   const tournament=tournaments.find(t=>
 
@@ -752,17 +580,27 @@ try{
 
   );
 
-  const captain=notes.players.find(p=>
+  const manager=parseObject(row.manager||notes.manager);
 
-   p.is_captain||
+  const managerName=row.manager_name||notes.manager_name||manager.name||"Not provided";
+
+  const managerPhoto=row.manager_photo||notes.manager_photo||manager.photo||"";
+
+  const captain=players.find(p=>
+
+   p.is_captain ||
 
    String(p.name||"").toLowerCase()===
 
-   String(notes.captain_name||"").toLowerCase()
+   String(row.captain_name||notes.captain_name||"").toLowerCase()
 
   );
 
-  const playersHTML=notes.players.map(player=>`
+  const teamName=row.team_name||notes.team_name||"HAMILTON BENGAL WARRIORS";
+
+  const logo=row.team_logo||notes.team_logo||"";
+
+  const playersHTML=players.map(player=>`
 
    <div class="poster-player">
 
@@ -776,11 +614,9 @@ try{
 
     `:""}
 
-    <p>${safe(player.name)}</p>
+    <p>${safe(player.name||"Player")}</p>
 
-    ${player.is_captain?
-
-     '<small>CAPTAIN</small>':""}
+    ${player.is_captain?'<small>CAPTAIN</small>':""}
 
    </div>
 
@@ -792,73 +628,73 @@ try{
 
     <div class="poster-top">
 
-     <h2>
+     <h2><span class="poster-flag"></span>HAMILTON BENGAL WARRIORS</h2>
 
-      <span class="poster-flag"></span>
-
-      HAMILTON BENGAL WARRIORS
-
-     </h2>
-
-     <p>OFFICIAL BANGLADESHI BADMINTON TEAM • HAMILTON, NEW ZEALAND</p>
+     <p>OFFICIAL BANGLADESHI FOOTBALL TEAM • HAMILTON, NEW ZEALAND</p>
 
     </div>
 
     <div class="poster-tournament">
 
-     🏆 ${safe(tournament?.name||"Badminton Tournament")}
+     ⚽ ${safe(tournament?.name||row.tournament_name||"Football Tournament")}
 
     </div>
 
     <div class="poster-team">
 
-     ${validPhoto(notes.team_logo)?`
+     ${validPhoto(logo)?`
 
-      <img class="poster-logo"
+      <img class="poster-logo" crossorigin="anonymous"
 
-       crossorigin="anonymous"
-
-       src="${validPhoto(notes.team_logo)}"
-
-       alt="Team Logo">
+       src="${validPhoto(logo)}" alt="Team Logo">
 
      `:""}
 
-     <h2>${safe(row.team_name||
-
-      notes.team_name||
-
-      "HAMILTON BENGAL WARRIORS")}</h2>
+     <h2>${safe(teamName)}</h2>
 
     </div>
 
-    <h3 class="poster-section-title">TEAM CAPTAIN</h3>
+    <h3 class="poster-section-title">TEAM MANAGEMENT & LEADERSHIP</h3>
 
-    <div class="poster-captain">
+    <div class="poster-leaders">
 
-     ${captain&&validPhoto(captain.photo)?`
+     <div class="poster-person">
 
-      <img crossorigin="anonymous"
+      <h3>TEAM MANAGER</h3>
 
-       src="${validPhoto(captain.photo)}"
+      ${validPhoto(managerPhoto)?`
 
-       alt="Captain">
+       <img crossorigin="anonymous"
 
-     `:""}
+        src="${validPhoto(managerPhoto)}" alt="Manager">
 
-     <h3>TEAM CAPTAIN</h3>
+      `:""}
 
-     <p>${safe(captain?.name||
+      <p>${safe(managerName)}</p>
 
-      notes.captain_name||
+     </div>
 
-      "Not provided")}</p>
+     <div class="poster-person">
+
+      <h3>TEAM CAPTAIN</h3>
+
+      ${captain&&validPhoto(captain.photo)?`
+
+       <img crossorigin="anonymous"
+
+        src="${validPhoto(captain.photo)}" alt="Captain">
+
+      `:""}
+
+      <p>${safe(captain?.name||row.captain_name||notes.captain_name||"Not provided")}</p>
+
+     </div>
 
     </div>
 
     <h3 class="poster-section-title">
 
-     OFFICIAL PLAYING SQUAD (${notes.players.length} PLAYERS)
+     OFFICIAL PLAYING SQUAD (${players.length} PLAYERS)
 
     </h3>
 
@@ -874,11 +710,7 @@ try{
 
    <div class="download-area">
 
-    <button class="download-btn"
-
-     type="button"
-
-     data-download="${index}">
+    <button class="download-btn" type="button" data-download="${index}">
 
      📥 DOWNLOAD A4 SQUAD POSTER (JPG)
 
@@ -916,25 +748,11 @@ try{
 
    await document.fonts.ready;
 
-   const images=[...poster.querySelectorAll("img")];
+   await Promise.all([...poster.querySelectorAll("img")].map(img=>
 
-   await Promise.all(images.map(img=>new Promise(resolve=>{
+    img.decode().catch(()=>{})
 
-    if(img.complete&&img.naturalWidth>0){
-
-     resolve();
-
-     return;
-
-    }
-
-    img.onload=resolve;
-
-    img.onerror=resolve;
-
-    setTimeout(resolve,10000);
-
-   })));
+   ));
 
    const canvas=await html2canvas(poster,{
 
@@ -959,6 +777,8 @@ try{
    target.height=3508;
 
    const ctx=target.getContext("2d");
+
+   if(!ctx)throw new Error("Could not create poster canvas.");
 
    ctx.fillStyle="#101014";
 
@@ -990,11 +810,9 @@ try{
 
    );
 
-   const teamName=(
+   const teamName=(poster.querySelector(".poster-team h2")?.textContent||"HBW")
 
-    poster.querySelector(".poster-team h2")?.textContent||"HBW"
-
-   ).trim().replace(/[^a-z0-9]+/gi,"-").toLowerCase();
+    .trim().replace(/[^a-z0-9]+/gi,"-").toLowerCase();
 
    const blob=await new Promise(resolve=>
 
@@ -1002,29 +820,25 @@ try{
 
    );
 
-   if(!blob){
-
-    throw new Error("Could not create JPG image.");
-
-   }
+   if(!blob)throw new Error("Could not create JPG image.");
 
    const url=URL.createObjectURL(blob);
 
    const link=document.createElement("a");
 
-   link.download=teamName+"-badminton-squad-A4.jpg";
+   link.download=teamName+"-football-squad-A4.jpg";
 
    link.href=url;
 
    link.click();
 
-   setTimeout(()=>URL.revokeObjectURL(url),1500);
+   setTimeout(()=>URL.revokeObjectURL(url),2000);
 
   }catch(error){
 
-   console.error(error);
+   console.error("Poster download error:",error);
 
-   alert("Poster download failed. Please refresh and try again. "+error.message);
+   alert("Poster download failed: "+error.message);
 
   }finally{
 
@@ -1040,9 +854,19 @@ try{
 
  console.error("Squad loading error:",error);
 
- container.innerHTML=
+ container.innerHTML=`
 
-  '<p class="error-message">Squad could not be loaded. Please check the Supabase connection and permissions.</p>';
+  <div class="error-message">
+
+   <h3>Squad Loading Error</h3>
+
+   <p>${safe(error.message||String(error))}</p>
+
+   <p>Please refresh and try again.</p>
+
+  </div>
+
+ `;
 
 }
 
