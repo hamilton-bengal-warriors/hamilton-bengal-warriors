@@ -90,7 +90,7 @@ footer strong{color:#e8b83e}
 
 .dynamic-gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:16px;margin-top:25px}
 
-.dynamic-gallery .dynamic-card{margin:0;width:100%}
+.dynamic-gallery .dynamic-card{margin:0;width:100%;display:flex;flex-direction:column;align-items:center}
 
 .dynamic-gallery img{width:100%;height:210px;object-fit:cover}
 
@@ -99,6 +99,32 @@ footer strong{color:#e8b83e}
 .dynamic-sponsors{display:flex;justify-content:center;align-items:stretch;gap:20px;flex-wrap:wrap}
 
 .dynamic-sponsors .dynamic-card{width:min(260px,100%);margin:0}
+
+.profile-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:22px;margin-top:30px;align-items:stretch}
+
+.profile-card{background:#1d1d25;border:1px solid #383842;border-radius:12px;padding:20px;display:flex;flex-direction:column;text-align:center;height:100%;overflow-wrap:anywhere}
+
+.profile-card:hover{border-color:#e8b83e;transform:translateY(-3px)}
+
+.profile-photo{width:100%;height:260px;object-fit:contain;object-position:center;background:#fff;border-radius:10px;margin-bottom:16px}
+
+.profile-card h3{color:#ffcc33;font-size:20px;margin:4px 0 10px}
+
+.profile-role{color:#e8b83e;font-weight:bold;font-size:14px;margin-bottom:12px}
+
+.profile-description{color:#bbb;font-size:14px;line-height:1.7;flex:1}
+
+.gallery-item{background:#1d1d25;border:1px solid #383842;border-radius:12px;padding:12px;display:flex;flex-direction:column;align-items:center}
+
+.gallery-item img{width:100%;height:220px;object-fit:cover;border-radius:8px}
+
+.gallery-item p{color:#bbb;font-size:14px;line-height:1.6;margin-top:12px}
+
+.sponsor-item{width:min(220px,100%);background:#1d1d25;border:1px solid #383842;border-radius:12px;padding:15px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+
+.sponsor-item img{width:100%;height:120px;object-fit:contain;background:white;padding:10px;border-radius:8px}
+
+.sponsor-item p{color:white;margin-top:12px}
 
 @media(max-width:600px){
 
@@ -111,6 +137,8 @@ nav a{font-size:12px}
 .hero{padding:70px 15px}
 
 .registration-box{padding:25px 15px}
+
+.profile-grid{grid-template-columns:1fr}
 
 }
 
@@ -160,51 +188,51 @@ nav a{font-size:12px}
 
 <section id="about">
 
-<h2>ABOUT US</h2>
+<h2 id="aboutTitle">ABOUT US</h2>
 
 <p class="sub">United by Sport. Stronger Together.</p>
 
-<p>Hamilton Bengal Warriors is a multi-sports community platform in Hamilton, New Zealand, bringing people together through sports, teamwork and friendship.</p>
+<p id="aboutDescription">Hamilton Bengal Warriors is a multi-sports community platform in Hamilton, New Zealand, bringing people together through sports, teamwork and friendship.</p>
 
 </section>
 
 <section class="dark" id="journey">
 
-<h2>OUR JOURNEY</h2>
+<h2 id="journeyTitle">OUR JOURNEY</h2>
 
 <p class="sub">From Waikato Warriors to Hamilton Bengal Warriors</p>
 
 <h3 style="color:#ffcc33;">ESTABLISHED 2018</h3>
 
-<p>Our journey began in 2018 as Waikato Warriors. In the same year, we proudly became Hamilton Bengal Warriors. Since then, we have grown as a united sporting community built on Unity, Fair Play and Pride.</p>
+<p id="journeyDescription">Our journey began in 2018 as Waikato Warriors. In the same year, we proudly became Hamilton Bengal Warriors. Since then, we have grown as a united sporting community built on Unity, Fair Play and Pride.</p>
 
 <h2 style="margin-top:45px;">OUR FOUNDERS</h2>
 
 <p class="sub">The people behind our journey</p>
 
-<div class="cards">
+<div class="profile-grid" id="founderGrid">
 
-<div class="card">
+<div class="profile-card" data-profile-name="MD ZAHEDUL ISLAM">
 
-<img src="md%20zahedul%20islam%20.jpeg" alt="MD Zahedul Islam" style="width:100%;height:260px;object-fit:contain;border-radius:12px;">
+<img class="profile-photo" src="md%20zahedul%20islam%20.jpeg" alt="MD Zahedul Islam">
 
-<h3 style="color:#ffcc33;">MD ZAHEDUL ISLAM</h3>
+<h3>MD ZAHEDUL ISLAM</h3>
 
-<p><strong>Founder</strong></p>
+<p class="profile-role">Founder</p>
 
-<p>A passionate supporter of sports, MD Zahedul Islam believed in the power of sport to bring people together. Although he was not a player himself, his love for the game and his initiative helped build a sporting community where people could connect, participate and grow.</p>
+<p class="profile-description">A passionate supporter of sports, MD Zahedul Islam believed in the power of sport to bring people together. Although he was not a player himself, his love for the game and his initiative helped build a sporting community where people could connect, participate and grow.</p>
 
 </div>
 
-<div class="card">
+<div class="profile-card" data-profile-name="IMRAN KHAN">
 
-<img src="imran%20khan%20.jpeg" alt="Imran Khan" style="width:100%;height:260px;object-fit:contain;border-radius:12px;">
+<img class="profile-photo" src="imran%20khan%20.jpeg" alt="Imran Khan">
 
-<h3 style="color:#ffcc33;">IMRAN KHAN</h3>
+<h3>IMRAN KHAN</h3>
 
-<p><strong>Founder &amp; Founding Captain</strong></p>
+<p class="profile-role">Founder &amp; Founding Captain</p>
 
-<p>With a deep passion for sports and a strong commitment to teamwork, Imran Khan played an important role in shaping the team's early journey. As the founding captain, he helped bring players together and build the spirit, unity and identity of Hamilton Bengal Warriors.</p>
+<p class="profile-description">With a deep passion for sports and a strong commitment to teamwork, Imran Khan played an important role in shaping the team's early journey. As the founding captain, he helped bring players together and build the spirit, unity and identity of Hamilton Bengal Warriors.</p>
 
 </div>
 
@@ -212,7 +240,9 @@ nav a{font-size:12px}
 
 <h2 style="margin-top:45px;">OUR CO-FOUNDERS</h2>
 
-<div class="card" style="max-width:600px;margin:20px auto;">
+<div id="coFounderGrid" class="profile-grid">
+
+<div class="card" style="max-width:600px;margin:20px auto;grid-column:1/-1">
 
 <h3 style="color:#ffcc33;">COMING SOON</h3>
 
@@ -220,23 +250,25 @@ nav a{font-size:12px}
 
 </div>
 
+</div>
+
 <h2 style="margin-top:45px;">OUR VISION &amp; MISSION</h2>
 
 <div class="cards">
 
-<div class="card">
+<div class="card" id="visionCard">
 
-<h3 style="color:#ffcc33;">OUR VISION</h3>
+<h3 style="color:#ffcc33;" id="visionTitle">OUR VISION</h3>
 
-<p>To create a strong and inclusive sporting community where the next generation can discover their talent, achieve their potential and become future leaders.</p>
+<p id="visionDescription">To create a strong and inclusive sporting community where the next generation can discover their talent, achieve their potential and become future leaders.</p>
 
 </div>
 
-<div class="card">
+<div class="card" id="missionCard">
 
-<h3 style="color:#ffcc33;">OUR MISSION</h3>
+<h3 style="color:#ffcc33;" id="missionTitle">OUR MISSION</h3>
 
-<p>To provide opportunities for everyone through Cricket, Football and Badminton by supporting young talent, encouraging participation, developing skills and promoting teamwork, confidence, leadership and community spirit.</p>
+<p id="missionDescription">To provide opportunities for everyone through Cricket, Football and Badminton by supporting young talent, encouraging participation, developing skills and promoting teamwork, confidence, leadership and community spirit.</p>
 
 </div>
 
@@ -300,17 +332,17 @@ nav a{font-size:12px}
 
 <p class="sub">Memories, matches and community events.</p>
 
-<p>Photos and videos coming soon.</p>
+<div id="galleryContent"><p>Photos and videos coming soon.</p></div>
 
 </section>
 
 <section id="contact">
 
-<h2>CONTACT US</h2>
+<h2 id="contactTitle">CONTACT US</h2>
 
 <p class="sub">Hamilton, New Zealand</p>
 
-<p>For team registration, tournaments and enquiries, contact Hamilton Bengal Warriors.</p>
+<p id="contactDescription">For team registration, tournaments and enquiries, contact Hamilton Bengal Warriors.</p>
 
 </section>
 
@@ -318,13 +350,31 @@ nav a{font-size:12px}
 
 <h2 style="color:#e8b83e;margin-bottom:25px;">OUR SPONSORS</h2>
 
-<div style="display:flex;justify-content:center;align-items:center;gap:35px;flex-wrap:wrap;">
+<div id="sponsorGrid" style="display:flex;justify-content:center;align-items:stretch;gap:35px;flex-wrap:wrap;">
 
-<div><img src="MITHAI%20HUB%20LOGO.jpeg" alt="Mithai Hub" style="width:160px;height:100px;object-fit:contain;background:white;padding:10px;border-radius:8px;"><p style="color:white;">Mithai Hub</p></div>
+<div class="sponsor-item" data-sponsor-name="Mithai Hub">
 
-<div><img src="ATRIUM%20LOGO.jpeg" alt="Atrium" style="width:160px;height:100px;object-fit:contain;background:white;padding:10px;border-radius:8px;"><p style="color:white;">Atrium</p></div>
+<img src="MITHAI%20HUB%20LOGO.jpeg" alt="Mithai Hub">
 
-<div><img src="SENSATIONAL%20LOGO.jpeg" alt="Sensational Chicken" style="width:160px;height:100px;object-fit:contain;background:white;padding:10px;border-radius:8px;"><p style="color:white;">Sensational Chicken</p></div>
+<p>Mithai Hub</p>
+
+</div>
+
+<div class="sponsor-item" data-sponsor-name="Atrium">
+
+<img src="ATRIUM%20LOGO.jpeg" alt="Atrium">
+
+<p>Atrium</p>
+
+</div>
+
+<div class="sponsor-item" data-sponsor-name="Sensational Chicken">
+
+<img src="SENSATIONAL%20LOGO.jpeg" alt="Sensational Chicken">
+
+<p>Sensational Chicken</p>
+
+</div>
 
 </div>
 
@@ -350,13 +400,13 @@ const SUPABASE_URL="https://zcmittelzvkgheruzuoj.supabase.co";
 
 const SUPABASE_PUBLISHABLE_KEY="sb_publishable_1-FLXWD_2rPjuDb_b2NSrw_jmtO6f9c";
 
-const escapeHtml=value=>String(value??"").replace(/[&<>"']/g,c=>({
+const esc=value=>String(value??"").replace(/[&<>"']/g,c=>({
 
 "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
 
 }[c]));
 
-const safeHttpUrl=value=>{
+function safeImage(value){
 
 try{
 
@@ -366,15 +416,57 @@ return url.protocol==="https:"||url.protocol==="http:"?url.href:"";
 
 }catch(e){return "";}
 
-};
+}
+
+function text(value){return String(value??"").trim();}
+
+function setText(id,value){
+
+const node=document.getElementById(id);
+
+if(node&&text(value))node.textContent=value;
+
+}
+
+function profileCard(item){
+
+const name=text(item.title);
+
+const designation=text(item.content?.designation);
+
+const description=text(item.content?.body);
+
+const image=safeImage(item.image_url);
+
+return `
+
+<article class="profile-card">
+
+${image?`<img class="profile-photo" src="${esc(image)}" alt="${esc(name)}">`:""}
+
+<h3>${esc(name)}</h3>
+
+${designation?`<p class="profile-role">${esc(designation)}</p>`:""}
+
+${description?`<p class="profile-description">${esc(description)}</p>`:""}
+
+</article>`;
+
+}
 
 try{
 
-const supabase=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+const supabase=window.supabase.createClient(
 
-const {data,error}=await supabase.from("site_content")
+SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY
 
-.select("id,section,title,content,image_url,link_url,sort_order,status")
+);
+
+const {data,error}=await supabase
+
+.from("site_content")
+
+.select("id,section,title,content,image_url,sort_order,status")
 
 .eq("status","published")
 
@@ -386,129 +478,229 @@ const items=data||[];
 
 if(!items.length)return;
 
-const bodyOf=item=>{
+const bySection=key=>items
 
-if(typeof item.content==="string")return item.content;
+.filter(item=>item.section===key)
 
-return item.content?.body||"";
+.sort((a,b)=>(a.sort_order??0)-(b.sort_order??0));
 
-};
+/* ABOUT US */
 
-const card=item=>{
-
-const image=safeHttpUrl(item.image_url);
-
-const link=safeHttpUrl(item.link_url);
-
-return `<article class="dynamic-card">
-
-<h3>${escapeHtml(item.title)}</h3>
-
-${image?`<img src="${escapeHtml(image)}" alt="${escapeHtml(item.title)}">`:""}
-
-${bodyOf(item)?`<p>${escapeHtml(bodyOf(item))}</p>`:""}
-
-${link?`<p><a href="${escapeHtml(link)}" target="_blank" rel="noopener noreferrer">More information</a></p>`:""}
-
-</article>`;
-
-};
-
-const sectionItems=key=>items.filter(item=>item.section===key);
-
-const replaceSection=(id,heading,subtitle,content)=>{
-
-const target=document.getElementById(id);
-
-if(!target||!content)return;
-
-target.innerHTML=`<h2>${heading}</h2>
-
-${subtitle?`<p class="sub">${subtitle}</p>`:""}
-
-<div class="dynamic-content">${content}</div>`;
-
-};
-
-const about=sectionItems("about");
+const about=bySection("about");
 
 if(about.length){
 
-replaceSection("about","ABOUT US","United by Sport. Stronger Together.",about.map(card).join(""));
+const item=about[0];
+
+setText("aboutTitle",item.title);
+
+setText("aboutDescription",item.content?.body);
 
 }
 
-const journey=sectionItems("journey");
+/* OUR JOURNEY */
 
-const founders=sectionItems("founder");
+const journey=bySection("journey");
 
-const cofounders=sectionItems("co_founder");
+if(journey.length){
 
-const missions=sectionItems("mission");
+const item=journey[0];
 
-const visions=sectionItems("vision");
+setText("journeyTitle",item.title);
 
-if(journey.length||founders.length||cofounders.length||missions.length||visions.length){
-
-let content="";
-
-if(journey.length)content+=journey.map(card).join("");
-
-if(founders.length)content+=`<h2>OUR FOUNDERS</h2>${founders.map(card).join("")}`;
-
-if(cofounders.length)content+=`<h2>OUR CO-FOUNDERS</h2>${cofounders.map(card).join("")}`;
-
-if(visions.length||missions.length){
-
-content+=`<div class="cards">${visions.map(card).join("")}${missions.map(card).join("")}</div>`;
+setText("journeyDescription",item.content?.body);
 
 }
 
-replaceSection("journey","OUR JOURNEY","From Waikato Warriors to Hamilton Bengal Warriors",content);
+/* FOUNDERS
+
+   Existing founder cards are preserved.
+
+   Matching names are updated; new names are added.
+
+*/
+
+const founders=bySection("founder");
+
+if(founders.length){
+
+const grid=document.getElementById("founderGrid");
+
+founders.forEach(item=>{
+
+const name=text(item.title);
+
+if(!name)return;
+
+const existing=[...grid.querySelectorAll(".profile-card")]
+
+.find(card=>(card.dataset.profileName||"").trim().toLowerCase()===name.toLowerCase());
+
+if(existing){
+
+const image=safeImage(item.image_url);
+
+const img=existing.querySelector(".profile-photo");
+
+if(image&&img){
+
+img.src=image;
+
+img.alt=name;
 
 }
 
-const gallery=sectionItems("gallery");
+const heading=existing.querySelector("h3");
+
+if(heading)heading.textContent=name;
+
+const role=existing.querySelector(".profile-role");
+
+if(role)role.textContent=text(item.content?.designation);
+
+const description=existing.querySelector(".profile-description");
+
+if(description)description.textContent=text(item.content?.body);
+
+}else{
+
+grid.insertAdjacentHTML("beforeend",profileCard(item));
+
+}
+
+});
+
+}
+
+/* CO-FOUNDERS */
+
+const cofounders=bySection("co_founder");
+
+if(cofounders.length){
+
+const grid=document.getElementById("coFounderGrid");
+
+grid.innerHTML=cofounders.map(profileCard).join("");
+
+}
+
+/* VISION */
+
+const visions=bySection("vision");
+
+if(visions.length){
+
+setText("visionTitle",visions[0].title);
+
+setText("visionDescription",visions[0].content?.body);
+
+}
+
+/* MISSION */
+
+const missions=bySection("mission");
+
+if(missions.length){
+
+setText("missionTitle",missions[0].title);
+
+setText("missionDescription",missions[0].content?.body);
+
+}
+
+/* GALLERY */
+
+const gallery=bySection("gallery");
 
 if(gallery.length){
 
-const galleryCards=gallery.map(item=>{
+const target=document.getElementById("galleryContent");
 
-const image=safeHttpUrl(item.image_url);
+target.innerHTML=`
 
-const link=safeHttpUrl(item.link_url);
+<div class="dynamic-gallery">
 
-return `<article class="dynamic-card">
+${gallery.map(item=>{
 
-${image?`<img src="${escapeHtml(image)}" alt="${escapeHtml(item.title)}">`:""}
+const image=safeImage(item.image_url);
 
-<h3>${escapeHtml(item.title)}</h3>
+return `
 
-${bodyOf(item)?`<p>${escapeHtml(bodyOf(item))}</p>`:""}
+<article class="gallery-item">
 
-${link?`<p><a href="${escapeHtml(link)}" target="_blank" rel="noopener noreferrer">Open link</a></p>`:""}
+${image?`<img src="${esc(image)}" alt="${esc(item.title||"Gallery photo")}">`:""}
+
+${item.content?.body?`<p>${esc(item.content.body)}</p>`:""}
 
 </article>`;
 
-}).join("");
+}).join("")}
 
-replaceSection("gallery","OUR GALLERY","Memories, matches and community events.",`<div class="dynamic-gallery">${galleryCards}</div>`);
-
-}
-
-const contact=sectionItems("contact");
-
-if(contact.length){
-
-replaceSection("contact","CONTACT US","Hamilton, New Zealand",contact.map(card).join(""));
+</div>`;
 
 }
 
-const sponsors=sectionItems("sponsors");
+/* CONTACT */
+
+const contacts=bySection("contact");
+
+if(contacts.length){
+
+setText("contactTitle",contacts[0].title);
+
+setText("contactDescription",contacts[0].content?.body);
+
+}
+
+/* SPONSORS
+
+   Existing logos remain unless a matching sponsor is edited.
+
+*/
+
+const sponsors=bySection("sponsors");
 
 if(sponsors.length){
 
-replaceSection("sponsors","OUR SPONSORS","Thank you for supporting Hamilton Bengal Warriors.",`<div class="dynamic-content dynamic-sponsors">${sponsors.map(card).join("")}</div>`);
+const grid=document.getElementById("sponsorGrid");
+
+sponsors.forEach(item=>{
+
+const name=text(item.title);
+
+if(!name)return;
+
+const existing=[...grid.querySelectorAll(".sponsor-item")]
+
+.find(card=>(card.dataset.sponsorName||"").trim().toLowerCase()===name.toLowerCase());
+
+const image=safeImage(item.image_url);
+
+if(existing){
+
+const img=existing.querySelector("img");
+
+const label=existing.querySelector("p");
+
+if(image&&img)img.src=image;
+
+if(label)label.textContent=name;
+
+}else{
+
+grid.insertAdjacentHTML("beforeend",`
+
+<div class="sponsor-item">
+
+${image?`<img src="${esc(image)}" alt="${esc(name)}">`:""}
+
+<p>${esc(name)}</p>
+
+</div>`);
+
+}
+
+});
 
 }
 
