@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+
+<html lang="en">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>HWB Player Registration | Hamilton Bengal Warriors</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+
+*{box-sizing:border-box}
+
+body{margin:0;background:#101018;color:#fff;font-family:Arial,sans-serif}
+
+header{text-align:center;padding:28px 16px;background:#17121f;border-bottom:4px solid #d71920}
+
+header h1{color:#ffd700;font-size:26px}
+
+.container{max-width:650px;margin:30px auto;padding:15px}
+
+.panel{background:#241e2b;padding:25px;border-radius:12px}
+
+h2{color:#ffd700}
+
+label{display:block;margin:18px 0 7px;font-weight:bold}
+
+input,select{width:100%;padding:13px;border-radius:7px;border:1px solid #777;font-size:16px}
+
+button{width:100%;padding:15px;margin-top:24px;background:#d71920;color:white;border:0;border-radius:8px;font-weight:bold;font-size:16px}
+
+button:disabled{opacity:.5}
+
+.note{color:#ccc;line-height:1.5}
+
+#message{display:none;margin-top:15px;padding:13px;border-radius:7px;line-height:1.5}
+
+.success{display:block!important;background:#176b3a}
+
+.error{display:block!important;background:#8c2525}
+
+a{color:#ffd700}
+
+</style>
+
+</head>
+
+<body>
+
+<header>
+
+<div style="font-size:30px">🇧🇩</div>
+
+<h1>HAMILTON BENGAL WARRIORS</h1>
+
+<p>Official HWB Player Registration</p>
+
+</header>
+
+<main class="container">
+
+<div class="panel">
+
+<h2>Join Hamilton Bengal Warriors</h2>
+
+<p class="note">
+
+Register as an HWB player. This registration is completely separate from tournament registration. No tournament selection is required. All applications require admin approval.
+
+</p>
+
+<form id="playerForm">
+
+<label for="sport">CHOOSE SPORT *</label>
+
+<select id="sport" required>
+
+<option value="">Select Sport</option>
+
+<option value="cricket">Cricket</option>
+
+<option value="football">Football</option>
+
+<option value="badminton">Badminton</option>
+
+</select>
+
+<label for="fullName">PLAYER NAME *</label>
+
+<input id="fullName" type="text" maxlength="100" required placeholder="Enter your full name">
+
+<label for="photo">PLAYER PHOTO *</label>
+
+<input id="photo" type="file" accept="image/jpeg,image/png,image/webp" required>
+
+<p class="note">JPG, PNG or WEBP. Maximum size 5 MB.</p>
+
+<label for="email">EMAIL ADDRESS *</label>
+
+<input id="email" type="email" maxlength="254" required placeholder="Enter email address">
+
+<label for="phone">PHONE NUMBER *</label>
+
+<input id="phone" type="tel" maxlength="30" required placeholder="Enter phone number">
+
+<button type="submit" id="submitButton">SUBMIT PLAYER REGISTRATION</button>
+
+<div id="message" role="status" aria-live="polite"></div>
+
+</form>
+
+<p><a href="index.html">← Back to Home</a></p>
+
+</div>
+
+</main>
+
+<script>
+
+const SUPABASE_URL="https://zcmittelzvkgheruzuoj.supabase.co";
+
+const SUPABASE_KEY="sb_publishable_1-FLXWD_2rPjuDb_b2NSrw_jmtO6f9c";
+
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
+const form=document.getElementById("playerForm");
+
+const button=document.getElementById("submitButton");
+
+const message=document.getElementById("message");
+
+function showMessage(text,success=false){
+
+message.textContent=text;
+
+message.className=success?"success":"error";
+
+}
+
+async function uploadPhoto(file){
+
+if(!file)throw new Error("Please select a player photo.");
+
+if(!["image/jpeg","image/png","image/webp"].includes(file.type)){
+
+throw new Error("Only JPG, PNG or WEBP photos are accepted.");
+
+}
+
+if(file.size>5*1024*1024){
+
+throw new Error("Photo must be smaller than 5 MB.");
+
+}
+
+const ext=file.name.split(".").pop().toLowerCase();
+
+const path="hwb-player-applications/"+crypto.randomUUID()+"."+ext;
+
+const {error}=await db.storage.from("team-media").upload(path,file,{
+
+contentType:file.type,
+
+upsert:false
+
+});
+
+if(error)throw new Error("Photo upload failed: "+error.message);
+
+const {data}=db.storage.from("team-media").getPublicUrl(path);
+
+return data.publicUrl;
+
+}
+
+form.addEventListener("submit",async function(e){
+
+e.preventDefault();
+
+message.style.display="none";
+
+const sport=document.getElementById("sport").value;
+
+const fullName=document.getElementById("fullName").value.trim();
+
+const email=document.getElementById("email").value.trim();
+
+const phone=document.getElementById("phone").value.trim();
+
+const photo=document.getElementById("photo").files[0];
+
+if(!sport||!fullName||!email||!phone||!photo){
+
+showMessage("Please complete all required fields.");
+
+return;
+
+}
+
+button.disabled=true;
+
+button.textContent="SUBMITTING...";
+
+try{
+
+const photoUrl=await uploadPhoto(photo);
+
+const {error}=await db.from("hwb_player_registrations").insert({
+
+sport:sport,
+
+full_name:fullName,
+
+photo_url:photoUrl,
+
+email:email,
+
+phone:phone
+
+});
+
+if(error)throw error;
+
+form.reset();
+
+showMessage("Registration submitted successfully! Your application is pending admin approval.",true);
+
+}catch(error){
+
+showMessage("Registration failed: "+error.message);
+
+}finally{
+
+button.disabled=false;
+
+button.textContent="SUBMIT PLAYER REGISTRATION";
+
+}
+
+});
+
+</script>
+
+</body>
+
+</html>
