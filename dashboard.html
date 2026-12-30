@@ -1866,10 +1866,9 @@ if(active==="players"){
 
   $("existingSquads").innerHTML=squads.length?
     squads.map(s=>{
-      const names=(s.player_ids||[]).map(id=>{
-        const p=list.find(x=>String(x.id)===String(id));
-        return p?p.full_name:"Player";
-      });
+      const squadPlayers=(s.player_ids||[]).map(id=>
+  list.find(x=>String(x.id)===String(id))
+).filter(Boolean);
       const captain=list.find(p=>
         String(p.id)===String(s.captain_player_id)
       );
@@ -1883,8 +1882,23 @@ if(active==="players"){
           <p><b>Sport:</b> ${esc(s.sport)}</p>
           <p><b>Team Manager:</b> ${esc(manager?.full_name||"Not assigned")}</p>
           <p><b>Captain:</b> ${esc(captain?.full_name||"Not found")}</p>
-          <p><b>Players (${names.length}):</b></p>
-          ${names.map(n=>`<p>• ${esc(n)}</p>`).join("")}
+          <p><b>Players (${squadPlayers.length}):</b></p>
+<div style="display:flex;flex-wrap:wrap;gap:12px">
+${squadPlayers.map(p=>`
+  <div style="width:120px;text-align:center;
+    background:#29243b;padding:10px;border-radius:8px">
+    ${p.photo_url
+  ? `<img src="${esc(p.photo_url)}"
+      alt="${esc(p.full_name)}"
+      style="width:100px;height:120px;
+      object-fit:contain;background:white;
+      border-radius:6px">`
+  : "<p>No Photo</p>"
+}
+    <p>${esc(p.full_name)}</p>
+  </div>
+`).join("")}
+</div>
         </div>
       `;
     }).join("")
