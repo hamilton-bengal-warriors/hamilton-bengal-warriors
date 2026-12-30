@@ -1463,7 +1463,11 @@ html+=list.length?list.map(app=>`
 ${imgUrl(app.photo_url)?`<img class="preview" src="${imgUrl(app.photo_url)}" alt="Player photo">`:""}
 
 <p><b>Sport:</b> ${esc(app.sport)}</p>
-
+<button class="danger"
+  data-delete-squad="${esc(s.id)}"
+  data-squad-name="${esc(s.squad_name)}">
+  Delete Squad
+</button>
 <p><b>Email:</b> ${esc(app.email)}</p>
 
 <p><b>Phone:</b> ${esc(app.phone)}</p>
@@ -1919,7 +1923,10 @@ if(active==="players"){
       return `
         <div class="record">
           <h3>${esc(s.squad_name)}</h3>
-          <p><b>Sport:</b> ${esc(s.sport)}</p>
+          <p><b>Sport:</b> ${esc(s.sport)}</p><button class="danger"
+  data-delete-squad="${esc(s.id)}">
+  Delete Squad
+</button>
           <div style="display:flex;gap:20px;flex-wrap:wrap;margin:15px 0">
 
   ${String(s.sport).toLowerCase() !== "badminton" ? `
@@ -1967,7 +1974,35 @@ ${squadPlayers.map(p=>`
       `;
     }).join("")
     :'<p class="muted">No squads created yet.</p>';
-// PLAYER MANAGEMENT DELETE
+// DELETE EXISTING SQUAD
+document.querySelectorAll("[data-delete-squad]").forEach(btn => {
+  btn.onclick = async () => {
+    const id = btn.dataset.deleteSquad;
+
+    if (!confirm("Delete this squad permanently?")) return;
+
+    btn.disabled = true;
+    btn.textContent = "Deleting...";
+
+    try {
+      const { error } = await db
+        .from("hwb_squads")
+        .delete()
+        .eq("id", id);
+
+      if (error) throw error;
+
+      alert("Squad deleted successfully!");
+      location.reload();
+
+    } catch (err) {
+      alert("Delete failed: " + err.message);
+      btn.disabled = false;
+      btn.textContent = "Delete Squad";
+    }
+  };
+});
+  // PLAYER MANAGEMENT DELETE
 
   $("managedPlayers").innerHTML=list.length
     ? list.map(p=>`
