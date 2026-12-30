@@ -338,25 +338,15 @@ let editingRegistration=null,editingNotes={},editingPlayers=[];
 
 const titles={
 
-teams:"Team Management",
+teams:"Team Management",players:"Player Management",
 
-players:"Player Management",
+registrations:"Team Registrations",tournaments:"Tournament Management",
 
-registrations:"Team Registrations",
+fixtures:"Fixtures & Results",rules:"Rules Management",
 
-tournaments:"Tournament Management",
+gallery:"Gallery Management",officials:"Officials Management",
 
-fixtures:"Fixtures & Results",
-
-rules:"Rules Management",
-
-gallery:"Gallery Management",
-
-officials:"Officials Management",
-
-payments:"Payment Management",
-
-announcements:"Announcements",
+payments:"Payment Management",announcements:"Announcements",
 
 sitecontent:"Website Content Management"
 
@@ -446,13 +436,9 @@ async function counts(){
 
 for(const [t,id] of [
 
-["teams","teamsCount"],
+["teams","teamsCount"],["players","playersCount"],
 
-["players","playersCount"],
-
-["tournaments","tournamentsCount"],
-
-["fixtures","fixturesCount"],
+["tournaments","tournamentsCount"],["fixtures","fixturesCount"],
 
 ["registrations","registrationsCount"]
 
@@ -504,19 +490,11 @@ $("tournamentModal").style.display="block";
 
 }
 
-function closeTournament(){
-
-$("tournamentModal").style.display="none";
-
-}
+function closeTournament(){$("tournamentModal").style.display="none";}
 
 $("closeTournament").onclick=closeTournament;
 
-$("tournamentModal").onclick=e=>{
-
-if(e.target===$("tournamentModal"))closeTournament();
-
-};
+$("tournamentModal").onclick=e=>{if(e.target===$("tournamentModal"))closeTournament();};
 
 $("saveTournament").onclick=async()=>{
 
@@ -524,19 +502,13 @@ const b=$("saveTournament"),m=$("tournamentMessage"),id=$("tournamentId").value;
 
 const p={
 
-sport:$("tSport").value,
-
-name:$("tName").value.trim(),
+sport:$("tSport").value,name:$("tName").value.trim(),
 
 venue:$("tVenue").value.trim()||null,
 
-start_date:$("tStart").value||null,
+start_date:$("tStart").value||null,end_date:$("tEnd").value||null,
 
-end_date:$("tEnd").value||null,
-
-entry_fee:Number($("tFee").value||0),
-
-status:$("tStatus").value,
+entry_fee:Number($("tFee").value||0),status:$("tStatus").value,
 
 description:$("tDescription").value.trim()||null
 
@@ -548,39 +520,21 @@ if(!Number.isFinite(p.entry_fee)||p.entry_fee<0){m.textContent="Enter a valid en
 
 if(p.start_date&&p.end_date&&p.end_date<p.start_date){m.textContent="End date cannot be before start date.";return;}
 
-b.disabled=true;
-
-m.textContent="Saving...";
+b.disabled=true;m.textContent="Saving...";
 
 try{
 
-const q=id
-
-?await db.from("tournaments").update(p).eq("id",id)
-
-:await db.from("tournaments").insert(p);
+const q=id?await db.from("tournaments").update(p).eq("id",id):await db.from("tournaments").insert(p);
 
 if(q.error)throw q.error;
 
-delete cache.tournaments;
-
-await counts();
-
-await showSection();
-
-closeTournament();
+delete cache.tournaments;await counts();await showSection();closeTournament();
 
 alert(id?"Tournament updated.":"Tournament added.");
 
-}catch(e){
+}catch(e){m.textContent="Save failed: "+e.message;}
 
-m.textContent="Save failed: "+e.message;
-
-}finally{
-
-b.disabled=false;
-
-}
+finally{b.disabled=false;}
 
 };
 
@@ -596,19 +550,31 @@ const {error}=await db.from("tournaments").delete().eq("id",id);
 
 if(error)throw error;
 
-delete cache.tournaments;
+delete cache.tournaments;await counts();await showSection();
 
-await counts();
-
-await showSection();
-
-}catch(e){
-
-alert("Delete failed: "+e.message);
-
-b.disabled=false;
+}catch(e){alert("Delete failed: "+e.message);b.disabled=false;}
 
 }
+
+/* Upload */
+
+async function upload(file,folder){
+
+if(!file)return null;
+
+if(!["image/jpeg","image/png","image/webp"].includes(file.type))throw Error("Only JPG, PNG or WEBP images allowed.");
+
+if(file.size>5*1024*1024)throw Error("Image must be under 5 MB.");
+
+const ext=(file.name.split(".").pop()||"jpg").replace(/[^a-z0-9]/gi,"");
+
+const path=folder+"/"+crypto.randomUUID()+"."+ext;
+
+const {data,error}=await db.storage.from(STORAGE_BUCKET).upload(path,file,{upsert:false,contentType:file.type});
+
+if(error)throw error;
+
+return db.storage.from(STORAGE_BUCKET).getPublicUrl(data.path).data.publicUrl;
 
 }
 
@@ -644,9 +610,7 @@ $("editForm").innerHTML=`
 
 <input id="editTeamNameInput" type="text" value="${esc(editingRegistration.team_name||"")}">
 
-<label>Team Logo</label>
-
-${logo?`<img class="preview" src="${logo}">`:""}
+<label>Team Logo</label>${logo?`<img class="preview" src="${logo}">`:""}
 
 <input id="teamLogoFile" type="file" accept="image/jpeg,image/png,image/webp">
 
@@ -656,9 +620,7 @@ ${logo?`<img class="preview" src="${logo}">`:""}
 
 <input id="managerName" type="text" value="${esc(m.name||"")}">
 
-<label>Manager Photo</label>
-
-${mp?`<img class="preview" src="${mp}">`:""}
+<label>Manager Photo</label>${mp?`<img class="preview" src="${mp}">`:""}
 
 <input id="managerPhotoFile" type="file" accept="image/jpeg,image/png,image/webp">
 
@@ -738,13 +700,7 @@ $("addPlayerButton").onclick=()=>{
 
 const s=editingNotes.sport||editingRegistration?.sport;
 
-if(editingPlayers.length>=limitFor(s)){
-
-alert("Maximum "+limitFor(s)+" players allowed.");
-
-return;
-
-}
+if(editingPlayers.length>=limitFor(s)){alert("Maximum "+limitFor(s)+" players allowed.");return;}
 
 editingPlayers.push({name:"",photo:"",is_captain:editingPlayers.length===0});
 
@@ -752,53 +708,11 @@ renderPlayers();
 
 };
 
-function closeSquad(){
-
-$("editModal").style.display="none";
-
-editingRegistration=null;
-
-}
+function closeSquad(){$("editModal").style.display="none";editingRegistration=null;}
 
 $("closeEditButton").onclick=closeSquad;
 
-$("editModal").onclick=e=>{
-
-if(e.target===$("editModal"))closeSquad();
-
-};
-
-async function upload(file,folder){
-
-if(!file)return null;
-
-if(!["image/jpeg","image/png","image/webp"].includes(file.type)){
-
-throw Error("Only JPG, PNG or WEBP images allowed.");
-
-}
-
-if(file.size>5*1024*1024){
-
-throw Error("Image must be under 5 MB.");
-
-}
-
-const ext=(file.name.split(".").pop()||"jpg").replace(/[^a-z0-9]/gi,"");
-
-const path=folder+"/"+crypto.randomUUID()+"."+ext;
-
-const {data,error}=await db.storage.from(STORAGE_BUCKET).upload(
-
-path,file,{upsert:false,contentType:file.type}
-
-);
-
-if(error)throw error;
-
-return db.storage.from(STORAGE_BUCKET).getPublicUrl(data.path).data.publicUrl;
-
-}
+$("editModal").onclick=e=>{if(e.target===$("editModal"))closeSquad();};
 
 async function saveNotes(id,n){
 
@@ -840,11 +754,7 @@ n.manager=n.manager||{};
 
 n.manager.name=$("managerName").value.trim();
 
-if($("managerPhotoFile").files[0]){
-
-n.manager.photo=await upload($("managerPhotoFile").files[0],"manager-photos");
-
-}
+if($("managerPhotoFile").files[0])n.manager.photo=await upload($("managerPhotoFile").files[0],"manager-photos");
 
 for(const f of document.querySelectorAll(".player-photo")){
 
@@ -862,51 +772,25 @@ if(error)throw error;
 
 await saveNotes(editingRegistration.id,n);
 
-delete cache.registrations;
-
-closeSquad();
-
-await showSection();
-
-await counts();
+delete cache.registrations;closeSquad();await showSection();await counts();
 
 alert("Squad updated successfully.");
 
-}catch(e){
+}catch(e){$("editMessage").textContent="Error: "+e.message;alert("Could not save: "+e.message);}
 
-$("editMessage").textContent="Error: "+e.message;
-
-alert("Could not save: "+e.message);
-
-}finally{
-
-$("saveSquadButton").disabled=false;
-
-}
+finally{$("saveSquadButton").disabled=false;}
 
 };
 
-/* Website Content Management */
+/* Website Content and Gallery Albums */
 
 const contentSections={
 
-about:"About Us",
+about:"About Us",journey:"Our Journey",founder:"Founders",
 
-journey:"Our Journey",
+co_founder:"Co-Founders",mission:"Our Mission",vision:"Our Vision",
 
-founder:"Founders",
-
-co_founder:"Co-Founders",
-
-mission:"Our Mission",
-
-vision:"Our Vision",
-
-gallery:"Photo Gallery",
-
-contact:"Contact Us",
-
-sponsors:"Our Sponsors"
+gallery:"Photo Gallery",contact:"Contact Us",sponsors:"Our Sponsors"
 
 };
 
@@ -918,11 +802,9 @@ $("sectionBody").innerHTML=`
 
 <div class="notice">
 
-Manage each homepage section separately. Draft content is hidden from public visitors.
+Manage homepage sections separately. Draft content is hidden from public visitors.
 
-<br><br>
-
-Gallery: Upload up to 10 photos in one operation. One description will be saved for all selected photos.
+<br><br><b>Gallery:</b> Each upload creates one album. Maximum 10 photos per album with one common description.
 
 </div>
 
@@ -968,11 +850,7 @@ ${Object.entries(contentSections).map(([k,v])=>`<option value="${k}">${v}</optio
 
 </div>
 
-<hr>
-
-<h3>Saved Website Content</h3>
-
-<div id="savedContentList"></div>`;
+<hr><h3>Saved Website Content</h3><div id="savedContentList"></div>`;
 
 const el=id=>$(id);
 
@@ -992,147 +870,87 @@ if(section==="founder"||section==="co_founder"){
 
 html=`
 
-<label>Name</label>
+<label>Name</label><input id="contentTitle" type="text" style="width:100%" value="${esc(r.title||"")}">
 
-<input id="contentTitle" type="text" style="width:100%" value="${esc(r.title||"")}">
-
-<label>Photo Upload</label>
-
-${photo}
+<label>Photo Upload</label>${photo}
 
 <input id="contentImageFile" type="file" accept="image/jpeg,image/png,image/webp">
 
-<label>Designation</label>
+<label>Designation</label><input id="contentDesignation" type="text" style="width:100%" value="${esc(designation)}">
 
-<input id="contentDesignation" type="text" style="width:100%" value="${esc(designation)}">
+<label>Description</label><textarea id="contentBody" style="width:100%;min-height:110px">${esc(body)}</textarea>`;
 
-<label>Description</label>
+}else if(section==="gallery"){
 
-<textarea id="contentBody" style="width:100%;min-height:110px">${esc(body)}</textarea>`;
-
-}
-
-else if(section==="gallery"){
-
-const isEditing=!!el("contentId").value;
+const editing=!!el("contentId").value;
 
 html=`
 
-<label>${isEditing?"Replace This Photo":"Select Gallery Photos (Maximum 10)"}</label>
+<label>Album Title</label>
+
+<input id="contentTitle" type="text" style="width:100%" value="${esc(r.content?.gallery_album_title||"")}" placeholder="Enter album title">
+
+<label>${editing?"Replace This Photo":"Select Photos (Maximum 10)"}</label>
 
 ${photo}
 
-<input
+<input id="contentImageFile" type="file" accept="image/jpeg,image/png,image/webp" ${editing?"":"multiple"}>
 
-id="contentImageFile"
-
-type="file"
-
-accept="image/jpeg,image/png,image/webp"
-
-${isEditing?"":"multiple"}
-
->
-
-<p class="small-note">
-
-${isEditing
-
-?"Select one image to replace the existing photo. Leave empty to keep the current photo."
-
-:"You can select up to 10 images together. The same description will be used for every photo."}
-
-</p>
+<p class="small-note">${editing?"Select one replacement photo or leave empty.":"Select up to 10 photos. All photos will share this album description."}</p>
 
 <div id="galleryFilePreview" class="gallery-preview-grid"></div>
 
-<label>Common Description</label>
+<label>Common Album Description</label>
 
-<textarea id="contentBody" style="width:100%;min-height:100px">${esc(body)}</textarea>
+<textarea id="contentBody" style="width:100%;min-height:110px">${esc(body)}</textarea>`;
 
-<input id="contentTitle" type="hidden" value="Gallery Photo">`;
-
-}
-
-else if(section==="sponsors"){
+}else if(section==="sponsors"){
 
 html=`
 
-<label>Sponsor Name</label>
+<label>Sponsor Name</label><input id="contentTitle" type="text" style="width:100%" value="${esc(r.title||"")}">
 
-<input id="contentTitle" type="text" style="width:100%" value="${esc(r.title||"")}">
-
-<label>Logo Upload</label>
-
-${photo}
+<label>Logo Upload</label>${photo}
 
 <input id="contentImageFile" type="file" accept="image/jpeg,image/png,image/webp">`;
 
-}
-
-else{
+}else{
 
 html=`
 
-<label>Title</label>
+<label>Title</label><input id="contentTitle" type="text" style="width:100%" value="${esc(r.title||"")}">
 
-<input id="contentTitle" type="text" style="width:100%" value="${esc(r.title||"")}">
-
-<label>Description</label>
-
-<textarea id="contentBody" style="width:100%;min-height:130px">${esc(body)}</textarea>`;
+<label>Description</label><textarea id="contentBody" style="width:100%;min-height:130px">${esc(body)}</textarea>`;
 
 }
 
 el("contentFields").innerHTML=html;
 
-const fileInput=el("contentImageFile");
+const fi=el("contentImageFile");
 
-if(fileInput){
+if(fi)fi.onchange=()=>{
 
-fileInput.onchange=()=>{
+const files=Array.from(fi.files||[]);
 
-const files=Array.from(fileInput.files||[]);
+if(section==="gallery"&&!editing&&files.length>10){
+
+alert("Maximum 10 photos per album.");
+
+fi.value="";return;
+
+}
+
+if(section==="gallery"&&editing&&files.length>1){
+
+alert("Select only one replacement photo.");fi.value="";return;
+
+}
 
 const preview=el("galleryFilePreview");
 
-if(section==="gallery"&&!isEditing&&files.length>10){
-
-alert("Maximum 10 photos are allowed in one upload. Please select 10 or fewer.");
-
-fileInput.value="";
-
-if(preview)preview.innerHTML="";
-
-return;
-
-}
-
-if(section==="gallery"&&isEditing&&files.length>1){
-
-alert("When editing one photo, please select only one replacement image.");
-
-fileInput.value="";
-
-return;
-
-}
-
-if(preview){
-
-preview.innerHTML=files.map(file=>{
-
-const url=URL.createObjectURL(file);
-
-return `<img src="${url}" alt="Selected gallery photo">`;
-
-}).join("");
-
-}
+if(preview)preview.innerHTML=files.map(f=>`<img src="${URL.createObjectURL(f)}">`).join("");
 
 };
-
-}
 
 }
 
@@ -1166,19 +984,41 @@ makeFields();
 
 el("clearSiteContent").onclick=clearContentForm;
 
+function getAlbums(){
+
+const groups={};
+
+rows.filter(r=>r.section==="gallery").forEach(r=>{
+
+const gid=r.content?.gallery_group_id||"legacy-"+r.id;
+
+if(!groups[gid]){
+
+groups[gid]={
+
+id:gid,title:r.content?.gallery_album_title||r.title||"Gallery Album",
+
+body:r.content?.body||"",photos:[],sort_order:r.sort_order||0
+
+};
+
+}
+
+groups[gid].photos.push(r);
+
+});
+
+return Object.values(groups).sort((a,b)=>a.sort_order-b.sort_order);
+
+}
+
 function renderContentList(){
 
 const c=el("savedContentList");
 
-if(!rows.length){
+const normal=rows.filter(r=>r.section!=="gallery");
 
-c.innerHTML='<p class="muted">No website content added yet.</p>';
-
-return;
-
-}
-
-c.innerHTML=rows.map(r=>`
+let html=normal.map(r=>`
 
 <div class="record">
 
@@ -1202,9 +1042,43 @@ ${r.content?.body?`<p>${esc(r.content.body)}</p>`:""}
 
 <button class="danger" data-delete="${esc(r.id)}">Delete</button>
 
+</div>`).join("");
+
+const albums=getAlbums();
+
+html+=`<hr><h3>Gallery Albums (${albums.length})</h3>`;
+
+html+=albums.map(a=>`
+
+<div class="record">
+
+<h3>📁 ${esc(a.title)}</h3>
+
+<p><b>Photos:</b> ${a.photos.length} / 10</p>
+
+<p><b>Description:</b> ${esc(a.body)}</p>
+
+<p><b>Status:</b> ${a.photos.every(p=>p.status==="published")?"Published":"Draft / Mixed"}</p>
+
+<div class="gallery-preview-grid">
+
+${a.photos.map(p=>`
+
+<div><img src="${imgUrl(p.image_url)}" alt="Album photo">
+
+<button class="edit-button" data-edit="${esc(p.id)}">Edit</button>
+
+<button class="danger" data-delete="${esc(p.id)}">Delete Photo</button></div>`).join("")}
+
 </div>
 
-`).join("");
+<button data-album-publish="${esc(a.id)}">${a.photos.every(p=>p.status==="published")?"Unpublish Album":"Publish Album"}</button>
+
+<button class="danger" data-album-delete="${esc(a.id)}">Delete Entire Album</button>
+
+</div>`).join("");
+
+c.innerHTML=html||'<p class="muted">No website content added yet.</p>';
 
 c.querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>{
 
@@ -1224,8 +1098,6 @@ el("contentFormTitle").textContent="Edit Website Content";
 
 makeFields(r);
 
-el("contentMessage").textContent="Editing selected content.";
-
 window.scrollTo({top:0,behavior:"smooth"});
 
 });
@@ -1240,27 +1112,15 @@ const status=r.status==="published"?"draft":"published";
 
 if(!confirm("Change status to "+status+"?"))return;
 
-b.disabled=true;
-
 try{
 
-const {error}=await db.from("site_content")
-
-.update({status,updated_at:new Date().toISOString()})
-
-.eq("id",r.id);
+const {error}=await db.from("site_content").update({status,updated_at:new Date().toISOString()}).eq("id",r.id);
 
 if(error)throw error;
 
 await reloadContent();
 
-}catch(e){
-
-alert(e.message);
-
-b.disabled=false;
-
-}
+}catch(e){alert(e.message);}
 
 });
 
@@ -1268,9 +1128,7 @@ c.querySelectorAll("[data-delete]").forEach(b=>b.onclick=async()=>{
 
 const r=rows.find(x=>String(x.id)===b.dataset.delete);
 
-if(!r||!confirm('Delete "'+r.title+'" permanently?'))return;
-
-b.disabled=true;
+if(!r||!confirm("Delete this content/photo permanently?"))return;
 
 try{
 
@@ -1280,13 +1138,47 @@ if(error)throw error;
 
 await reloadContent();
 
-}catch(e){
+}catch(e){alert(e.message);}
 
-alert(e.message);
+});
 
-b.disabled=false;
+c.querySelectorAll("[data-album-publish]").forEach(b=>b.onclick=async()=>{
 
-}
+const a=albums.find(x=>x.id===b.dataset.albumPublish);
+
+if(!a)return;
+
+const status=a.photos.every(p=>p.status==="published")?"draft":"published";
+
+if(!confirm(status==="published"?"Publish all album photos?":"Unpublish all album photos?"))return;
+
+try{
+
+const {error}=await db.from("site_content").update({status,updated_at:new Date().toISOString()}).in("id",a.photos.map(p=>p.id));
+
+if(error)throw error;
+
+await reloadContent();
+
+}catch(e){alert(e.message);}
+
+});
+
+c.querySelectorAll("[data-album-delete]").forEach(b=>b.onclick=async()=>{
+
+const a=albums.find(x=>x.id===b.dataset.albumDelete);
+
+if(!a||!confirm("Delete entire album and all photos?"))return;
+
+try{
+
+const {error}=await db.from("site_content").delete().in("id",a.photos.map(p=>p.id));
+
+if(error)throw error;
+
+await reloadContent();
+
+}catch(e){alert(e.message);}
 
 });
 
@@ -1294,11 +1186,7 @@ b.disabled=false;
 
 async function reloadContent(){
 
-const {data,error}=await db.from("site_content")
-
-.select("*")
-
-.order("sort_order",{ascending:true});
+const {data,error}=await db.from("site_content").select("*").order("sort_order",{ascending:true});
 
 if(error)throw error;
 
@@ -1312,13 +1200,9 @@ renderContentList();
 
 el("saveSiteContent").onclick=async()=>{
 
-const btn=el("saveSiteContent");
+const btn=el("saveSiteContent"),msg=el("contentMessage");
 
-const msg=el("contentMessage");
-
-const id=el("contentId").value;
-
-const section=el("contentSection").value;
+const id=el("contentId").value,section=el("contentSection").value;
 
 const title=el("contentTitle")?.value.trim()||"";
 
@@ -1326,153 +1210,111 @@ const body=el("contentBody")?.value.trim()||"";
 
 const designation=el("contentDesignation")?.value.trim()||"";
 
-const fileInput=el("contentImageFile");
+const files=Array.from(el("contentImageFile")?.files||[]);
 
-const files=Array.from(fileInput?.files||[]);
+if(section==="gallery"&&(!title||!body)){
 
-if(section!=="gallery"&&!title){
-
-msg.textContent="Please enter a title or name.";
-
-return;
+msg.textContent="Enter album title and common description.";return;
 
 }
 
-if(section==="gallery"&&!body){
+if(section==="gallery"&&!id&&(!files.length||files.length>10)){
 
-msg.textContent="Please enter a photo description.";
-
-return;
-
-}
-
-if(section==="gallery"&&!id&&files.length===0){
-
-msg.textContent="Please select at least one gallery photo.";
-
-return;
-
-}
-
-if(section==="gallery"&&!id&&files.length>10){
-
-msg.textContent="Maximum 10 photos are allowed in one upload.";
-
-return;
+msg.textContent="Select between 1 and 10 photos.";return;
 
 }
 
 if(section==="gallery"&&id&&files.length>1){
 
-msg.textContent="Please select only one replacement photo when editing.";
+msg.textContent="Select only one replacement photo.";return;
 
-return;
+}
+
+if(section!=="gallery"&&!title){
+
+msg.textContent="Please enter a title or name.";return;
 
 }
 
 if(section!=="gallery"&&files.length>1){
 
-msg.textContent="Please select only one image for this section.";
-
-return;
+msg.textContent="Select only one image.";return;
 
 }
 
-btn.disabled=true;
-
-msg.textContent="Saving...";
+btn.disabled=true;msg.textContent="Saving...";
 
 try{
 
 const old=rows.find(r=>String(r.id)===String(id));
 
-/* Gallery: upload multiple images with one shared description */
+/* Create new gallery album */
 
 if(section==="gallery"&&!id){
 
-const startOrder=Number(el("contentOrder").value||0);
+const groupId=crypto.randomUUID();
 
 const status=el("contentStatus").value;
 
-const uploadedUrls=[];
+const order=Number(el("contentOrder").value||0);
+
+const urls=[];
 
 for(let i=0;i<files.length;i++){
 
-msg.textContent="Uploading photo "+(i+1)+" of "+files.length+"...";
+msg.textContent="Uploading photo "+(i+1)+" of "+files.length;
 
-const url=await upload(files[i],"site-content");
-
-uploadedUrls.push(url);
+urls.push(await upload(files[i],"site-content"));
 
 }
 
-const payloads=uploadedUrls.map((url,i)=>({
+const payloads=urls.map((url,i)=>({
 
-section:"gallery",
+section:"gallery",title,
 
-title:"Gallery Photo",
+content:{body,gallery_group_id:groupId,gallery_album_title:title},
 
-content:{body,designation:""},
-
-image_url:url,
-
-link_url:null,
-
-sort_order:startOrder+i,
-
-status,
+image_url:url,link_url:null,sort_order:order+i,status,
 
 updated_at:new Date().toISOString()
 
 }));
 
-msg.textContent="Saving gallery photos...";
-
 const {error}=await db.from("site_content").insert(payloads);
 
 if(error)throw error;
 
-clearContentForm();
+clearContentForm();await reloadContent();
 
-await reloadContent();
-
-msg.textContent=files.length+" gallery photo(s) saved successfully.";
-
-alert(files.length+" gallery photo(s) uploaded successfully.");
+alert("Album created with "+files.length+" photos.");
 
 return;
 
 }
 
-/* Edit one existing gallery photo or save other content */
+/* Edit one photo and shared album information */
 
-let imageUrl=old?.image_url||null;
+if(section==="gallery"&&id){
 
-if(files.length){
+if(!old)throw Error("Photo not found.");
 
-imageUrl=await upload(files[0],"site-content");
+const gid=old.content?.gallery_group_id;
 
-}
+let newImage=old.image_url;
 
-if((section==="gallery"||section==="founder"||section==="co_founder"||section==="sponsors")&&!imageUrl){
+if(files.length)newImage=await upload(files[0],"site-content");
 
-throw Error("Please upload an image.");
+if(gid){
 
-}
+const members=rows.filter(r=>r.content?.gallery_group_id===gid);
 
-const payload={
+for(const p of members){
 
-section,
+const update={
 
-title:section==="gallery"?"Gallery Photo":title,
+title,
 
-content:{body,designation},
-
-image_url:imageUrl,
-
-link_url:null,
-
-sort_order:Number(el("contentOrder").value||0),
+content:{...(p.content||{}),body,gallery_album_title:title},
 
 status:el("contentStatus").value,
 
@@ -1480,17 +1322,61 @@ updated_at:new Date().toISOString()
 
 };
 
-const q=id
+if(String(p.id)===String(id))update.image_url=newImage;
 
-?await db.from("site_content").update(payload).eq("id",id)
+const {error}=await db.from("site_content").update(update).eq("id",p.id);
 
-:await db.from("site_content").insert(payload);
+if(error)throw error;
+
+}
+
+}else{
+
+const {error}=await db.from("site_content").update({
+
+title,content:{body,gallery_album_title:title,gallery_group_id:crypto.randomUUID()},
+
+image_url:newImage,status:el("contentStatus").value,
+
+sort_order:Number(el("contentOrder").value||0)
+
+}).eq("id",id);
+
+if(error)throw error;
+
+}
+
+clearContentForm();await reloadContent();
+
+alert("Album information updated.");
+
+return;
+
+}
+
+/* Other content */
+
+let imageUrl=old?.image_url||null;
+
+if(files.length)imageUrl=await upload(files[0],"site-content");
+
+if(["founder","co_founder","sponsors"].includes(section)&&!imageUrl)throw Error("Please upload an image.");
+
+const payload={
+
+section,title,content:{body,designation},image_url:imageUrl,link_url:null,
+
+sort_order:Number(el("contentOrder").value||0),
+
+status:el("contentStatus").value,updated_at:new Date().toISOString()
+
+};
+
+const q=id?await db.from("site_content").update(payload).eq("id",id):await db.from("site_content").insert(payload);
 
 if(q.error)throw q.error;
 
-clearContentForm();
-
-await reloadContent();
+clearContentForm();await reloadContent();
 
 msg.textContent="Content saved successfully.";
 
@@ -1500,11 +1386,7 @@ msg.textContent="Save failed: "+e.message;
 
 alert("Save failed: "+e.message);
 
-}finally{
-
-btn.disabled=false;
-
-}
+}finally{btn.disabled=false;}
 
 };
 
@@ -1518,13 +1400,7 @@ renderContentList();
 
 async function showSection(){
 
-if(active==="overview"){
-
-overview();
-
-return;
-
-}
+if(active==="overview"){overview();return;}
 
 $("sectionTitle").textContent=titles[active]||active;
 
@@ -1536,19 +1412,11 @@ let rows;
 
 if(active==="sitecontent"){
 
-const {data,error}=await db.from("site_content")
-
-.select("*")
-
-.order("sort_order",{ascending:true});
+const {data,error}=await db.from("site_content").select("*").order("sort_order",{ascending:true});
 
 if(error)throw error;
 
-rows=data||[];
-
-cache.sitecontent=rows;
-
-await renderSiteContent(rows);
+await renderSiteContent(data||[]);
 
 return;
 
@@ -1562,7 +1430,7 @@ const list=filter(rows);
 
 $("sectionBody").innerHTML=
 
-`<p class="muted">Manage tournament details here.</p><button id="addTournamentBtn">+ Add Tournament</button>`+
+'<p class="muted">Manage tournament details here.</p><button id="addTournamentBtn">+ Add Tournament</button>'+
 
 (list.length?list.map(r=>`
 
@@ -1598,11 +1466,7 @@ if(r)tournamentEditor(r);
 
 });
 
-document.querySelectorAll("[data-del-t]").forEach(b=>b.onclick=()=>{
-
-deleteTournament(b.dataset.delT,b.dataset.name,b);
-
-});
+document.querySelectorAll("[data-del-t]").forEach(b=>b.onclick=()=>deleteTournament(b.dataset.delT,b.dataset.name,b));
 
 return;
 
@@ -1612,27 +1476,13 @@ if(active==="registrations"){
 
 const list=rows.filter(matchesSport);
 
-if(!list.length){
-
-$("sectionBody").innerHTML='<p class="muted">No registrations found.</p>';
-
-return;
-
-}
+if(!list.length){$("sectionBody").innerHTML='<p class="muted">No registrations found.</p>';return;}
 
 $("sectionBody").innerHTML=list.map((r,i)=>{
 
-const n=notesOf(r);
+const n=notesOf(r),ps=Array.isArray(n.players)?n.players:[];
 
-const ps=Array.isArray(n.players)?n.players:[];
-
-const m=n.manager||{};
-
-const st=String(r.status||"pending").toLowerCase();
-
-const logo=imgUrl(n.team_logo);
-
-const managerPhoto=imgUrl(m.photo);
+const m=n.manager||{},st=String(r.status||"pending").toLowerCase();
 
 const captain=ps.find(p=>p.is_captain);
 
@@ -1640,7 +1490,7 @@ const people=ps.map((p,j)=>`
 
 <div class="squad-person">
 
-${imgUrl(p.photo)?`<img src="${imgUrl(p.photo)}">`:'<div class="no-photo">No photo</div>'}
+${imgUrl(p.photo)?`<img src="${imgUrl(p.photo)}">`:'<div>No photo</div>'}
 
 <strong>${esc(p.name||"Unnamed")}</strong>
 
@@ -1664,29 +1514,11 @@ return `
 
 <p><b>Email:</b> ${esc(r.email||"—")} | <b>Phone:</b> ${esc(r.phone||"—")}</p>
 
-${logo?`<img src="${logo}" width="100">`:""}
+${imgUrl(n.team_logo)?`<img src="${imgUrl(n.team_logo)}" width="100">`:""}
 
-${m.name?`
+${m.name?`<h3>Team Manager</h3><p>${esc(m.name)}</p>${imgUrl(m.photo)?`<img src="${imgUrl(m.photo)}" width="90">`:""}`:""}
 
-<h3>Team Manager</h3>
-
-<div class="squad-grid">
-
-<div class="squad-person">
-
-${managerPhoto?`<img src="${managerPhoto}">`:""}
-
-<strong>${esc(m.name)}</strong>
-
-<small>TEAM MANAGER</small>
-
-</div>
-
-</div>`:""}
-
-<h3>Captain</h3>
-
-<p>${esc(captain?.name||n.captain_name||"—")}</p>
+<h3>Captain</h3><p>${esc(captain?.name||n.captain_name||"—")}</p>
 
 <h3>Team Squad (${ps.length})</h3>
 
@@ -1696,15 +1528,7 @@ ${ps.length?`<div class="squad-grid">${people}</div>`:"<p>No players added.</p>"
 
 <button class="edit-button" data-edit-r="${esc(r.id)}">Edit Squad</button>
 
-${st==="pending"
-
-?`<button data-act="approved" data-id="${esc(r.id)}">Approve</button><button class="secondary" data-act="rejected" data-id="${esc(r.id)}">Reject</button>`
-
-:st==="approved"
-
-?`<button class="danger" data-act="delete" data-id="${esc(r.id)}">Delete Registration</button>`
-
-:""}
+${st==="pending"?`<button data-act="approved" data-id="${esc(r.id)}">Approve</button><button class="secondary" data-act="rejected" data-id="${esc(r.id)}">Reject</button>`:st==="approved"?`<button class="danger" data-act="delete" data-id="${esc(r.id)}">Delete Registration</button>`:""}
 
 </div>`;
 
@@ -1720,9 +1544,7 @@ openSquad(r,notesOf(r));
 
 document.querySelectorAll(".squad-person img").forEach(img=>img.onclick=()=>{
 
-$("photoViewerImage").src=img.src;
-
-$("photoViewer").style.display="flex";
+$("photoViewerImage").src=img.src;$("photoViewer").style.display="flex";
 
 });
 
@@ -1734,27 +1556,11 @@ if(!confirm(action==="delete"?"Permanently delete registration?":"Set status to 
 
 b.disabled=true;
 
-const q=action==="delete"
+const q=action==="delete"?await db.from("registrations").delete().eq("id",id):await db.from("registrations").update({status:action}).eq("id",id);
 
-?await db.from("registrations").delete().eq("id",id)
+if(q.error){alert(q.error.message);b.disabled=false;return;}
 
-:await db.from("registrations").update({status:action}).eq("id",id);
-
-if(q.error){
-
-alert(q.error.message);
-
-b.disabled=false;
-
-return;
-
-}
-
-delete cache.registrations;
-
-await showSection();
-
-await counts();
+delete cache.registrations;await showSection();await counts();
 
 });
 
@@ -1766,17 +1572,9 @@ const list=filter(rows);
 
 $("sectionBody").innerHTML=list.length?list.map((r,i)=>`
 
-<div class="record">
+<div class="record"><b>Record ${i+1}</b>
 
-<b>Record ${i+1}</b>
-
-${Object.entries(r)
-
-.filter(([k,v])=>v!==null&&v!==""&&!["id","created_at","updated_at"].includes(k))
-
-.map(([k,v])=>`<p><b>${esc(k.replaceAll("_"," "))}:</b> ${esc(typeof v==="object"?JSON.stringify(v):v)}</p>`)
-
-.join("")}
+${Object.entries(r).filter(([k,v])=>v!==null&&v!==""&&!["id","created_at","updated_at"].includes(k)).map(([k,v])=>`<p><b>${esc(k.replaceAll("_"," "))}:</b> ${esc(typeof v==="object"?JSON.stringify(v):v)}</p>`).join("")}
 
 </div>`).join(""):'<p class="muted">No records found.</p>';
 
@@ -1794,9 +1592,7 @@ document.querySelectorAll("nav button").forEach(b=>b.onclick=async()=>{
 
 document.querySelectorAll("nav button").forEach(x=>x.classList.remove("active"));
 
-b.classList.add("active");
-
-active=b.dataset.table;
+b.classList.add("active");active=b.dataset.table;
 
 await showSection();
 
@@ -1806,33 +1602,21 @@ $("sport").onchange=async e=>{
 
 selectedSport=String(e.target.value||"all").toLowerCase();
 
-cache={};
+cache={};await counts();
 
-await counts();
-
-if(active==="overview")overview();
-
-else await showSection();
+if(active==="overview")overview();else await showSection();
 
 };
 
 $("logout").onclick=async()=>{
 
-await db.auth.signOut();
-
-location.replace("admin.html");
+await db.auth.signOut();location.replace("admin.html");
 
 };
 
 (async()=>{
 
-if(await checkAdmin()){
-
-await counts();
-
-overview();
-
-}
+if(await checkAdmin()){await counts();overview();}
 
 })();
 
