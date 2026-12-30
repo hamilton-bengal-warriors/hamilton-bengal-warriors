@@ -276,7 +276,7 @@ footer{text-align:center;background:#191919;padding:20px;color:#bbb}
 
 .loading-squad{text-align:center;color:#f5c542;padding:30px}
 
-.error-message{text-align:center;color:#ffaaaa;padding:25px}
+.error-message{text-align:center;color:#ffaaaa;padding:25px;overflow-wrap:anywhere}
 
 /* TABLET */
 
@@ -468,15 +468,13 @@ const SUPABASE_URL="https://zcmittelzvkgheruzuoj.supabase.co";
 
 const SUPABASE_KEY="sb_publishable_1-FLXWD_2rPjuDb_b2NSrw_jmtO6f9c";
 
-const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
-
 const container=document.getElementById("squad-container");
 
 function safe(value){
 
  return String(value||"").replace(/[&<>"']/g,c=>({
 
- "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
 
  }[c]));
 
@@ -501,6 +499,14 @@ function parseNotes(value){
 }
 
 try{
+
+ if(!window.supabase){
+
+  throw new Error("Supabase library did not load. Please check your internet connection.");
+
+ }
+
+ const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 
  const [regResult,tourResult]=await Promise.all([
 
@@ -690,7 +696,11 @@ try{
 
   try{
 
-   if(!window.html2canvas)throw new Error("Poster download library did not load.");
+   if(!window.html2canvas){
+
+    throw new Error("Poster download library did not load.");
+
+   }
 
    await document.fonts.ready;
 
@@ -708,14 +718,6 @@ try{
 
    })));
 
-   /*
-
-    * Render at the poster's fixed desktop layout width,
-
-    * regardless of whether the user is on mobile or computer.
-
-    */
-
    const canvas=await html2canvas(poster,{
 
     scale:3.125,
@@ -732,14 +734,6 @@ try{
 
    });
 
-   /*
-
-    * Fit the complete poster into an A4 canvas.
-
-    * This preserves the poster's aspect ratio.
-
-    */
-
    const target=document.createElement("canvas");
 
    target.width=2480;
@@ -747,6 +741,8 @@ try{
    target.height=3508;
 
    const ctx=target.getContext("2d");
+
+   if(!ctx)throw new Error("Could not create poster canvas.");
 
    ctx.fillStyle="#101014";
 
@@ -804,7 +800,7 @@ try{
 
   }catch(error){
 
-   console.error(error);
+   console.error("Poster download error:",error);
 
    alert("Poster download failed. Please refresh and try again. "+error.message);
 
@@ -822,7 +818,19 @@ try{
 
  console.error("Squad loading error:",error);
 
- container.innerHTML='<p class="error-message">Squad could not be loaded. Please check the Supabase connection and permissions.</p>';
+ container.innerHTML=`
+
+  <div class="error-message">
+
+   <h3>Squad Loading Error</h3>
+
+   <p>${safe(error.message||String(error))}</p>
+
+   <p>Please refresh and try again.</p>
+
+  </div>
+
+ `;
 
 }
 
