@@ -1628,26 +1628,269 @@ return;
 
 }
 if(active==="players"){
-  const list=filter(rows);
+  const list=filter(rows).filter(p=>p.status==="published");
+  let squads=[];
 
-  $("sectionBody").innerHTML=list.length
-    ? list.map(p=>`
-      <div class="record">
-        ${p.photo_url
-          ? `<img src="${esc(p.photo_url)}"
-            alt="${esc(p.full_name)}"
-            style="width:120px;height:150px;
-            object-fit:contain;background:white;
-            border-radius:8px;display:block;margin-bottom:12px;">`
-          : "<p>No player photo</p>"}
+  try{
+    const q=await db.from("hwb_squads")
+      .select("*")
+      .order("created_at",{ascending:false});
+    if(q.error)throw q.error;
+    squads=(q.data||[]).filter(s=>
+      selectedSport==="all" || s.sport===selectedSport
+    );
+  }catch(e){
+    $("sectionBody").innerHTML=
+      '<div class="notice">Squad loading error: '+esc(e.message)+'</div>';
+    return;
+  }
 
-        <h3>${esc(p.full_name)}</h3>
-        <p><b>Sport:</b> ${esc(p.sport||"—")}</p>
-        <p><b>Status:</b> ${esc(p.status||"—")}</p>
+  const sport=selectedSport==="all"?"":selectedSport;
+  const eligible=list.filter(p=>
+    !sport || String(p.sport||"").toLowerCase()===sport
+  );
+
+  const max=sport?limitFor(sport):20;
+
+  let html=`
+    <div class="notice">
+      Select a sport above before creating a squad.
+      Cricket: 20 players | Football: 15 players |
+      Badminton: 4 players.
+    </div>
+
+    <div class="record">
+      <h3>Make New Squad</h3>
+
+      <label>Squad Sport</label>
+      <select id="makeSquadSport">
+        <option value="">Choose sport</option>
+        <option value="cricket">Cricket</option>
+        <option value="football">Football</option>
+        <option value="badminton">Badminton</option>
+      </select>
+
+      <label>Squad Name</label>
+      <input id="makeSquadName" type="text"
+        placeholder="Enter squad name" style="width:100%">
+
+      <div id="managerArea"></div>
+      <div id="squadPlayerArea">
+        <p class="muted">Choose a sport first.</p>
       </div>
-    `).join("")
-    : "<p>No players found.</p>";
 
+      <label>Choose Captain</label>
+      <div id="captainArea">
+        <p class="muted">Select players first.</p>
+      </div>
+
+      <p id="makeSquadCount" class="small-note"></p>
+
+      <button id="createSquadButton">Create Squad</button>
+      <p id="makeSquadMessage" class="small-note"></p>
+    </div>
+
+    <hr>
+    <h3>Existing Squads (${squads.length})</h3>
+    <div id="existingSquads"></div>
+  `;
+
+  $("sectionBody").innerHTML=html;
+
+  const sportInput=$("makeSquadSport");
+  const managerArea=$("managerArea");
+  const playerArea=$("squadPlayerArea");
+  const captainArea=$("captainArea");
+  const message=$("makeSquadMessage");
+  const count=$("makeSquadCount");
+
+  if(selectedSport!=="all")sportInput.value=selectedSport;
+
+  let chosen=[];
+
+  function renderChoices(){
+    const s=sportInput.value;
+    const maxPlayers=limitFor(s);
+
+    const available=eligible.filter(p=>
+      String(p.sport||"").toLowerCase()===s
+    );
+
+    if(!s){
+      managerArea.innerHTML="";
+      playerArea.innerHTML='<p class="muted">Choose a sport first.</p>';
+      captainArea.innerHTML='<p class="muted">Select players first.</p>';
+      count.textContent="";
+      return;
+    }
+
+    const managerOptions=available.map(p=>
+      `<option value="${esc(p.id)}">${esc(p.full_name)}</option>`
+    ).join("");
+
+    managerArea.innerHTML=s==="badminton"?"":`
+      <label>Team Manager (separate from players)</label>
+      <select id="squadManager" style="width:100%">
+        <option value="">Choose Team Manager</option>
+        ${managerOptions}
+      </select>
+    `;
+
+    chosen=chosen.filter(id=>
+      available.some(p=>String(p.id)===String(id))
+    );
+
+    playerArea.innerHTML=available.length?`
+      <h3>Select Players (Maximum ${maxPlayers})</h3>
+      ${available.map(p=>`
+        <label style="display:flex;align-items:center;gap:10px;
+          background:#292932;padding:10px;border-radius:7px">
+          <input type="checkbox" class="make-player-check"
+            value="${esc(p.id)}"
+            ${chosen.includes(String(p.id))?"checked":""}
+            style="width:auto">
+          ${imgUrl(p.photo_url)?
+            `<img src="${imgUrl(p.photo_url)}"
+              style="width:48px;height:55px;object-fit:contain;
+              background:white;border-radius:5px">`:""}
+          <span>${esc(p.full_name)}</span>
+        </label>
+      `).join("")}
+    `:'<p class="muted">No published players found for this sport.</p>';
+
+    renderCaptain();
+    updateCount();
+
+    playerArea.querySelectorAll(".make-player-check").forEach(box=>{
+      box.onchange=()=>{
+        const id=String(box.value);
+
+        if(box.checked){
+          if(chosen.length>=maxPlayers){
+            box.checked=false;
+            alert("Maximum "+maxPlayers+" players allowed.");
+            return;
+          }
+          chosen.push(id);
+        }else{
+          chosen=chosen.filter(x=>x!==id);
+        }
+
+        renderCaptain();
+        updateCount();
+      };
+    });
+  }
+
+  function renderCaptain(){
+    const selected=eligible.filter(p=>
+      chosen.includes(String(p.id))
+    );
+
+    captainArea.innerHTML=selected.length?selected.map(p=>`
+      <label style="display:flex;align-items:center;gap:8px">
+        <input type="radio" name="makeCaptain"
+          value="${esc(p.id)}" style="width:auto">
+        ${esc(p.full_name)}
+      </label>
+    `).join(""):'<p class="muted">Select players first.</p>';
+  }
+
+  function updateCount(){
+    count.textContent="Selected players: "+chosen.length+
+      " / "+limitFor(sportInput.value);
+  }
+
+  sportInput.onchange=()=>{
+    chosen=[];
+    message.textContent="";
+    renderChoices();
+  };
+
+  $("createSquadButton").onclick=async()=>{
+    const s=sportInput.value;
+    const name=$("makeSquadName").value.trim();
+    const managerId=s==="badminton"?null:
+      $("squadManager")?.value||null;
+    const captain=document.querySelector(
+      'input[name="makeCaptain"]:checked'
+    )?.value;
+
+    if(!s){alert("Choose a sport.");return;}
+    if(!name){alert("Enter a squad name.");return;}
+    if(!chosen.length){alert("Select squad players.");return;}
+    if(chosen.length>limitFor(s)){
+      alert("Player limit exceeded.");return;
+    }
+    if(!captain||!chosen.includes(String(captain))){
+      alert("Choose a captain from the selected players.");return;
+    }
+
+    if(s!=="badminton"&&!managerId){
+      alert("Choose a separate Team Manager.");return;
+    }
+
+    if(managerId&&chosen.includes(String(managerId))){
+      alert("Team Manager must be separate and cannot be counted as a squad player.");
+      return;
+    }
+
+    const btn=$("createSquadButton");
+    btn.disabled=true;
+    message.textContent="Creating squad...";
+
+    try{
+      const payload={
+        squad_name:name,
+        sport:s,
+        manager_player_id:managerId,
+        captain_player_id:captain,
+        vice_captain_player_id:null,
+        player_ids:chosen
+      };
+
+      const {error}=await db.from("hwb_squads").insert(payload);
+      if(error)throw error;
+
+      delete cache.hwb_squads;
+      alert("Squad created successfully!");
+      await showSection();
+
+    }catch(e){
+      message.textContent="Could not create squad: "+e.message;
+      alert("Squad creation failed: "+e.message);
+    }finally{
+      btn.disabled=false;
+    }
+  };
+
+  $("existingSquads").innerHTML=squads.length?
+    squads.map(s=>{
+      const names=(s.player_ids||[]).map(id=>{
+        const p=list.find(x=>String(x.id)===String(id));
+        return p?p.full_name:"Player";
+      });
+      const captain=list.find(p=>
+        String(p.id)===String(s.captain_player_id)
+      );
+      const manager=list.find(p=>
+        String(p.id)===String(s.manager_player_id)
+      );
+
+      return `
+        <div class="record">
+          <h3>${esc(s.squad_name)}</h3>
+          <p><b>Sport:</b> ${esc(s.sport)}</p>
+          <p><b>Team Manager:</b> ${esc(manager?.full_name||"Not assigned")}</p>
+          <p><b>Captain:</b> ${esc(captain?.full_name||"Not found")}</p>
+          <p><b>Players (${names.length}):</b></p>
+          ${names.map(n=>`<p>• ${esc(n)}</p>`).join("")}
+        </div>
+      `;
+    }).join("")
+    :'<p class="muted">No squads created yet.</p>';
+
+  renderChoices();
   return;
 }
 if(active==="registrations"){
