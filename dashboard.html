@@ -1,63 +1,1695 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Central Admin | Hamilton Bengal Warriors</title><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<html lang="en">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport" content="width=device-width,initial-scale=1">
+
+<title>Central Admin | Hamilton Bengal Warriors</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
 <style>
-*{box-sizing:border-box}body{margin:0;background:#101014;color:white;font-family:Arial}header{background:#191919;border-bottom:3px solid #d71920;padding:20px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap}h1{color:#f5c542;margin:0;font-size:25px}main{max-width:1200px;margin:25px auto;padding:15px}button,select,input,textarea{padding:11px;border:0;border-radius:7px;font-weight:bold;max-width:100%}button{background:#d71920;color:white;cursor:pointer}button:disabled{opacity:.5}select,input,textarea{background:#292932;color:white}input[type=file]{width:100%;font-weight:normal}.layout{display:grid;grid-template-columns:230px minmax(0,1fr);gap:18px}nav,.panel,.stat{background:#202027;border:1px solid #444;border-radius:12px}nav{padding:12px;display:grid;gap:8px;height:max-content}nav button{text-align:left;background:#303039}nav button.active{background:#a91520}.panel{padding:20px;min-height:300px;min-width:0}h2,h3{color:#f5c542}.muted{color:#bbb;line-height:1.6}.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin:20px 0}.stat{padding:16px}.stat strong{display:block;color:#f5c542;font-size:27px;margin-top:8px}.record{background:#303039;padding:14px;border-radius:8px;margin:10px 0;overflow-wrap:anywhere}.record b{color:#f5c542}.notice{background:#3a3020;padding:13px;border-radius:8px;color:#ffe29a}.edit-button{background:#b88b18;color:#111;margin:5px}.secondary,.danger-button{background:#555;margin:5px}.danger{background:#a00020}.modal-backdrop{position:fixed;inset:0;background:#000d;z-index:1000;display:none;overflow-y:auto;padding:15px}.modal{background:#202027;border:1px solid #777;border-radius:14px;max-width:760px;width:100%;margin:20px auto;padding:20px}.modal label{display:block;margin:12px 0 6px;font-weight:bold}.modal input[type=text],.modal input[type=date],.modal input[type=number],.modal select,.modal textarea{width:100%;margin-bottom:8px}.modal textarea{min-height:85px}.player-edit{background:#303039;border:1px solid #555;padding:14px;border-radius:10px;margin:12px 0}.preview,.player-edit img{width:90px;height:110px;object-fit:cover;border-radius:7px;background:white;margin:8px 0}.squad-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(125px,1fr));gap:12px;margin:12px 0}.squad-person{background:#25252e;border:1px solid #555;border-radius:9px;padding:10px;text-align:center;overflow-wrap:anywhere}.squad-person img{width:100%;height:220px;object-fit:contain;object-position:center;border-radius:7px;background:#fff;cursor:zoom-in}.squad-person .no-photo{height:125px;display:flex;align-items:center;justify-content:center;background:#3a3a45;border-radius:7px;color:#bbb;font-size:12px}.squad-person strong{display:block;margin-top:8px;color:#fff}.squad-person small{display:block;color:#f5c542;margin-top:4px}.modal-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}.small-note{font-size:13px;color:#bbb;line-height:1.5}@media(max-width:700px){.layout{grid-template-columns:1fr}nav{grid-template-columns:repeat(2,1fr)}.modal{padding:14px;margin:5px auto}}
-</style></head><body>
-<header><div><h1>HAMILTON BENGAL WARRIORS</h1><p>Central Admin Management System</p></div><button id="logout">Log Out</button></header>
-<main><h2>Welcome, Admin</h2><p class="muted">Manage Cricket, Football and Badminton from one place.</p><label>Choose Sport: </label><select id="sport"><option value="all">All Sports</option><option value="cricket">Cricket</option><option value="football">Football</option><option value="badminton">Badminton</option></select>
-<div class="stats"><div class="stat">Teams<strong id="teamsCount">—</strong></div><div class="stat">Players<strong id="playersCount">—</strong></div><div class="stat">Tournaments<strong id="tournamentsCount">—</strong></div><div class="stat">Fixtures<strong id="fixturesCount">—</strong></div><div class="stat">Registrations<strong id="registrationsCount">—</strong></div></div>
-<div class="layout"><nav><button class="active" data-table="overview">Overview</button><button data-table="teams">Team Management</button><button data-table="players">Player Management</button><button data-table="registrations">Registrations</button><button data-table="tournaments">Tournaments</button><button data-table="fixtures">Fixtures & Results</button><button data-table="rules">Rules</button><button data-table="gallery">Gallery</button><button data-table="officials">Officials</button><button data-table="payments">Payments</button><button data-table="announcements">Announcements</button></nav><section class="panel"><h2 id="sectionTitle">Overview</h2><p id="status" class="muted">Checking admin access...</p><div id="sectionBody" class="muted">Loading dashboard...</div></section></div></main>
 
-<div class="modal-backdrop" id="tournamentModal"><div class="modal"><h2 id="tournamentModalTitle">Add Tournament</h2><input type="hidden" id="tournamentId"><label>Sport</label><select id="tSport"><option value="cricket">Cricket</option><option value="football">Football</option><option value="badminton">Badminton</option></select><label>Tournament Name</label><input id="tName" type="text"><label>Venue</label><input id="tVenue" type="text"><label>Start Date</label><input id="tStart" type="date"><label>End Date</label><input id="tEnd" type="date"><label>Entry Fee</label><input id="tFee" type="number" min="0" step=".01" value="0"><label>Status</label><select id="tStatus"><option value="upcoming">Upcoming</option><option value="live">Live</option><option value="completed">Completed</option><option value="draft">Draft</option></select><label>Description</label><textarea id="tDescription"></textarea><div class="modal-actions"><button id="saveTournament">Save Tournament</button><button class="secondary" id="closeTournament">Cancel</button></div><p id="tournamentMessage" class="small-note"></p></div></div>
+*{box-sizing:border-box}
 
-<div class="modal-backdrop" id="editModal"><div class="modal"><h2>Edit Team Squad</h2><p class="muted" id="editTeamName"></p><div id="editForm"></div><div class="modal-actions"><button id="addPlayerButton">+ Add Player</button><button id="saveSquadButton">Save Changes</button><button id="closeEditButton" class="secondary">Cancel</button></div><p class="small-note">Cricket maximum: 20 players. Football maximum: 15 players. Badminton maximum: 4 players. Captain must be one of the players.</p><p id="editMessage" class="small-note"></p></div></div>
+body{margin:0;background:#101014;color:white;font-family:Arial}
 
-<div id="photoViewer" style="display:none;position:fixed;inset:0;background:#000e;z-index:2000;align-items:center;justify-content:center;padding:20px;cursor:zoom-out" onclick="this.style.display='none'"><img id="photoViewerImage" alt="Full size squad photo" style="max-width:95vw;max-height:92vh;object-fit:contain;background:#fff;border-radius:8px"></div>
+header{background:#191919;border-bottom:3px solid #d71920;padding:20px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap}
+
+h1{color:#f5c542;margin:0;font-size:25px}
+
+main{max-width:1200px;margin:25px auto;padding:15px}
+
+button,select,input,textarea{padding:11px;border:0;border-radius:7px;font-weight:bold;max-width:100%}
+
+button{background:#d71920;color:white;cursor:pointer}
+
+button:disabled{opacity:.5}
+
+select,input,textarea{background:#292932;color:white}
+
+input[type=file]{width:100%;font-weight:normal}
+
+.layout{display:grid;grid-template-columns:230px minmax(0,1fr);gap:18px}
+
+nav,.panel,.stat{background:#202027;border:1px solid #444;border-radius:12px}
+
+nav{padding:12px;display:grid;gap:8px;height:max-content}
+
+nav button{text-align:left;background:#303039}
+
+nav button.active{background:#a91520}
+
+.panel{padding:20px;min-height:300px;min-width:0}
+
+h2,h3{color:#f5c542}
+
+label{display:block;margin:12px 0 6px;font-weight:bold}
+
+.muted{color:#bbb;line-height:1.6}
+
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin:20px 0}
+
+.stat{padding:16px}
+
+.stat strong{display:block;color:#f5c542;font-size:27px;margin-top:8px}
+
+.record{background:#303039;padding:14px;border-radius:8px;margin:10px 0;overflow-wrap:anywhere}
+
+.record b{color:#f5c542}
+
+.notice{background:#3a3020;padding:13px;border-radius:8px;color:#ffe29a}
+
+.edit-button{background:#b88b18;color:#111;margin:5px}
+
+.secondary,.danger-button{background:#555;margin:5px}
+
+.danger{background:#a00020}
+
+.modal-backdrop{position:fixed;inset:0;background:#000d;z-index:1000;display:none;overflow-y:auto;padding:15px}
+
+.modal{background:#202027;border:1px solid #777;border-radius:14px;max-width:760px;width:100%;margin:20px auto;padding:20px}
+
+.modal input[type=text],.modal input[type=date],.modal input[type=number],.modal select,.modal textarea{width:100%;margin-bottom:8px}
+
+.modal textarea{min-height:85px}
+
+.player-edit{background:#303039;border:1px solid #555;padding:14px;border-radius:10px;margin:12px 0}
+
+.preview,.player-edit img{width:90px;height:110px;object-fit:cover;border-radius:7px;background:white;margin:8px 0}
+
+.squad-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(125px,1fr));gap:12px;margin:12px 0}
+
+.squad-person{background:#25252e;border:1px solid #555;border-radius:9px;padding:10px;text-align:center;overflow-wrap:anywhere}
+
+.squad-person img{width:100%;height:220px;object-fit:contain;object-position:center;border-radius:7px;background:#fff;cursor:zoom-in}
+
+.squad-person .no-photo{height:125px;display:flex;align-items:center;justify-content:center;background:#3a3a45;border-radius:7px;color:#bbb;font-size:12px}
+
+.squad-person strong{display:block;margin-top:8px;color:#fff}
+
+.squad-person small{display:block;color:#f5c542;margin-top:4px}
+
+.modal-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}
+
+.small-note{font-size:13px;color:#bbb;line-height:1.5}
+
+.content-image{max-width:160px;max-height:130px;object-fit:contain;margin:8px 0;background:#fff;border-radius:7px}
+
+hr{border-color:#555;margin:25px 0}
+
+@media(max-width:700px){
+
+.layout{grid-template-columns:1fr}
+
+nav{grid-template-columns:repeat(2,1fr)}
+
+.modal{padding:14px;margin:5px auto}
+
+}
+
+</style>
+
+</head>
+
+<body>
+
+<header>
+
+<div>
+
+<h1>HAMILTON BENGAL WARRIORS</h1>
+
+<p>Central Admin Management System</p>
+
+</div>
+
+<button id="logout">Log Out</button>
+
+</header>
+
+<main>
+
+<h2>Welcome, Admin</h2>
+
+<p class="muted">Manage Cricket, Football and Badminton from one place.</p>
+
+<label>Choose Sport:</label>
+
+<select id="sport">
+
+<option value="all">All Sports</option>
+
+<option value="cricket">Cricket</option>
+
+<option value="football">Football</option>
+
+<option value="badminton">Badminton</option>
+
+</select>
+
+<div class="stats">
+
+<div class="stat">Teams<strong id="teamsCount">—</strong></div>
+
+<div class="stat">Players<strong id="playersCount">—</strong></div>
+
+<div class="stat">Tournaments<strong id="tournamentsCount">—</strong></div>
+
+<div class="stat">Fixtures<strong id="fixturesCount">—</strong></div>
+
+<div class="stat">Registrations<strong id="registrationsCount">—</strong></div>
+
+</div>
+
+<div class="layout">
+
+<nav>
+
+<button class="active" data-table="overview">Overview</button>
+
+<button data-table="teams">Team Management</button>
+
+<button data-table="players">Player Management</button>
+
+<button data-table="registrations">Registrations</button>
+
+<button data-table="tournaments">Tournaments</button>
+
+<button data-table="fixtures">Fixtures & Results</button>
+
+<button data-table="rules">Rules</button>
+
+<button data-table="gallery">Gallery</button>
+
+<button data-table="officials">Officials</button>
+
+<button data-table="payments">Payments</button>
+
+<button data-table="announcements">Announcements</button>
+
+<button data-table="sitecontent">Website Content</button>
+
+</nav>
+
+<section class="panel">
+
+<h2 id="sectionTitle">Overview</h2>
+
+<p id="status" class="muted">Checking admin access...</p>
+
+<div id="sectionBody" class="muted">Loading dashboard...</div>
+
+</section>
+
+</div>
+
+</main>
+
+<div class="modal-backdrop" id="tournamentModal">
+
+<div class="modal">
+
+<h2 id="tournamentModalTitle">Add Tournament</h2>
+
+<input type="hidden" id="tournamentId">
+
+<label>Sport</label>
+
+<select id="tSport">
+
+<option value="cricket">Cricket</option>
+
+<option value="football">Football</option>
+
+<option value="badminton">Badminton</option>
+
+</select>
+
+<label>Tournament Name</label>
+
+<input id="tName" type="text">
+
+<label>Venue</label>
+
+<input id="tVenue" type="text">
+
+<label>Start Date</label>
+
+<input id="tStart" type="date">
+
+<label>End Date</label>
+
+<input id="tEnd" type="date">
+
+<label>Entry Fee</label>
+
+<input id="tFee" type="number" min="0" step=".01" value="0">
+
+<label>Status</label>
+
+<select id="tStatus">
+
+<option value="upcoming">Upcoming</option>
+
+<option value="live">Live</option>
+
+<option value="completed">Completed</option>
+
+<option value="draft">Draft</option>
+
+</select>
+
+<label>Description</label>
+
+<textarea id="tDescription"></textarea>
+
+<div class="modal-actions">
+
+<button id="saveTournament">Save Tournament</button>
+
+<button class="secondary" id="closeTournament">Cancel</button>
+
+</div>
+
+<p id="tournamentMessage" class="small-note"></p>
+
+</div>
+
+</div>
+
+<div class="modal-backdrop" id="editModal">
+
+<div class="modal">
+
+<h2>Edit Team Squad</h2>
+
+<p class="muted" id="editTeamName"></p>
+
+<div id="editForm"></div>
+
+<div class="modal-actions">
+
+<button id="addPlayerButton">+ Add Player</button>
+
+<button id="saveSquadButton">Save Changes</button>
+
+<button id="closeEditButton" class="secondary">Cancel</button>
+
+</div>
+
+<p class="small-note">Cricket maximum: 20 players. Football maximum: 15 players. Badminton maximum: 4 players. Captain must be one of the players.</p>
+
+<p id="editMessage" class="small-note"></p>
+
+</div>
+
+</div>
+
+<div id="photoViewer" style="display:none;position:fixed;inset:0;background:#000e;z-index:2000;align-items:center;justify-content:center;padding:20px;cursor:zoom-out" onclick="this.style.display='none'">
+
+<img id="photoViewerImage" alt="Full size squad photo" style="max-width:95vw;max-height:92vh;object-fit:contain;background:#fff;border-radius:8px">
+
+</div>
+
 <script>
-const SUPABASE_URL="https://zcmittelzvkgheruzuoj.supabase.co",SUPABASE_PUBLISHABLE_KEY="sb_publishable_1-FLXWD_2rPjuDb_b2NSrw_jmtO6f9c",ADMIN_EMAIL="hamiltonbw2018@gmail.com",STORAGE_BUCKET="team-media";
+
+const SUPABASE_URL="https://zcmittelzvkgheruzuoj.supabase.co";
+
+const SUPABASE_PUBLISHABLE_KEY="sb_publishable_1-FLXWD_2rPjuDb_b2NSrw_jmtO6f9c";
+
+const ADMIN_EMAIL="hamiltonbw2018@gmail.com";
+
+const STORAGE_BUCKET="team-media";
+
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
-let selectedSport="all",active="overview",cache={},editingRegistration=null,editingNotes={},editingPlayers=[];
-const titles={teams:"Team Management",players:"Player Management",registrations:"Team Registrations",tournaments:"Tournament Management",fixtures:"Fixtures & Results",rules:"Rules Management",gallery:"Gallery Management",officials:"Officials Management",payments:"Payment Management",announcements:"Announcements"};
-function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
-function notesOf(r){try{return typeof r.notes==="string"?JSON.parse(r.notes||"{}"):(r.notes||{});}catch(e){return {};}}
-function imgUrl(u){return typeof u==="string"&&/^https?:\/\//.test(u)?esc(u):"";}
-function sportOf(r){const n=notesOf(r);return String(n.sport??n.Sport??r.sport??r.Sport??"").trim().toLowerCase();}
-function matchesSport(r){if(selectedSport==="all")return true;const value=sportOf(r);return value===selectedSport||value.startsWith(selectedSport+" ");}
-function limitFor(s){s=String(s||"").trim().toLowerCase();return s==="badminton"?4:s==="football"?15:20;}
-async function checkAdmin(){const {data,error}=await db.auth.getSession();if(error||!data.session||data.session.user.email?.toLowerCase()!==ADMIN_EMAIL.toLowerCase()){location.replace("admin.html");return false;}document.getElementById("status").textContent="Signed in as "+data.session.user.email;return true;}
-async function records(t){if(cache[t])return cache[t];const {data,error}=await db.from(t).select("*").limit(100);if(error)throw error;return cache[t]=data||[];}
+
+let selectedSport="all";
+
+let active="overview";
+
+let cache={};
+
+let editingRegistration=null;
+
+let editingNotes={};
+
+let editingPlayers=[];
+
+const titles={
+
+teams:"Team Management",
+
+players:"Player Management",
+
+registrations:"Team Registrations",
+
+tournaments:"Tournament Management",
+
+fixtures:"Fixtures & Results",
+
+rules:"Rules Management",
+
+gallery:"Gallery Management",
+
+officials:"Officials Management",
+
+payments:"Payment Management",
+
+announcements:"Announcements",
+
+sitecontent:"Website Content Management"
+
+};
+
+function esc(v){
+
+return String(v??"").replace(/[&<>"']/g,c=>({
+
+"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+
+}[c]));
+
+}
+
+function notesOf(r){
+
+try{
+
+return typeof r.notes==="string"?JSON.parse(r.notes||"{}"):(r.notes||{});
+
+}catch(e){return {};}
+
+}
+
+function imgUrl(u){
+
+return typeof u==="string"&&/^https?:\/\//.test(u)?esc(u):"";
+
+}
+
+function sportOf(r){
+
+const n=notesOf(r);
+
+return String(n.sport??n.Sport??r.sport??r.Sport??"").trim().toLowerCase();
+
+}
+
+function matchesSport(r){
+
+if(selectedSport==="all")return true;
+
+const value=sportOf(r);
+
+return value===selectedSport||value.startsWith(selectedSport+" ");
+
+}
+
+function limitFor(s){
+
+s=String(s||"").trim().toLowerCase();
+
+return s==="badminton"?4:s==="football"?15:20;
+
+}
+
+async function checkAdmin(){
+
+const {data,error}=await db.auth.getSession();
+
+if(error||!data.session||data.session.user.email?.toLowerCase()!==ADMIN_EMAIL.toLowerCase()){
+
+location.replace("admin.html");
+
+return false;
+
+}
+
+document.getElementById("status").textContent="Signed in as "+data.session.user.email;
+
+return true;
+
+}
+
+async function records(t){
+
+if(cache[t])return cache[t];
+
+const {data,error}=await db.from(t).select("*").limit(100);
+
+if(error)throw error;
+
+return cache[t]=data||[];
+
+}
+
 function filter(rows){return rows.filter(matchesSport);}
-async function counts(){for(const [t,id] of [["teams","teamsCount"],["players","playersCount"],["tournaments","tournamentsCount"],["fixtures","fixturesCount"],["registrations","registrationsCount"]]){try{document.getElementById(id).textContent=filter(await records(t)).length;}catch(e){document.getElementById(id).textContent="—";}}}
-function overview(){sectionTitle.textContent="Overview";sectionBody.innerHTML='<p>One Central Management System for all three sports.</p><div class="notice">Select a management section from the left menu.</div><p class="muted">Connected to the shared Supabase database.</p>';}
+
+async function counts(){
+
+for(const [t,id] of [
+
+["teams","teamsCount"],
+
+["players","playersCount"],
+
+["tournaments","tournamentsCount"],
+
+["fixtures","fixturesCount"],
+
+["registrations","registrationsCount"]
+
+]){
+
+try{
+
+document.getElementById(id).textContent=filter(await records(t)).length;
+
+}catch(e){
+
+document.getElementById(id).textContent="—";
+
+}
+
+}
+
+}
+
+function overview(){
+
+sectionTitle.textContent="Overview";
+
+sectionBody.innerHTML=`
+
+<p>One Central Management System for all three sports.</p>
+
+<div class="notice">Select a management section from the left menu.</div>
+
+<p class="muted">Connected to the shared Supabase database.</p>
+
+`;
+
+}
 
 /* Tournament Add / Edit / Delete */
-function tournamentEditor(r=null){tournamentModalTitle.textContent=r?"Edit Tournament":"Add Tournament";tournamentId.value=r?.id||"";tSport.value=r?.sport||(selectedSport==="all"?"cricket":selectedSport);tName.value=r?.name||"";tVenue.value=r?.venue||"";tStart.value=r?.start_date||"";tEnd.value=r?.end_date||"";tFee.value=r?.entry_fee??0;tStatus.value=r?.status||"upcoming";tDescription.value=r?.description||"";tournamentMessage.textContent="";tournamentModal.style.display="block";}
+
+function tournamentEditor(r=null){
+
+tournamentModalTitle.textContent=r?"Edit Tournament":"Add Tournament";
+
+tournamentId.value=r?.id||"";
+
+tSport.value=r?.sport||(selectedSport==="all"?"cricket":selectedSport);
+
+tName.value=r?.name||"";
+
+tVenue.value=r?.venue||"";
+
+tStart.value=r?.start_date||"";
+
+tEnd.value=r?.end_date||"";
+
+tFee.value=r?.entry_fee??0;
+
+tStatus.value=r?.status||"upcoming";
+
+tDescription.value=r?.description||"";
+
+tournamentMessage.textContent="";
+
+tournamentModal.style.display="block";
+
+}
+
 function closeTournament(){tournamentModal.style.display="none";}
-closeTournament.addEventListener;document.getElementById("closeTournament").onclick=closeTournament;tournamentModal.addEventListener("click",e=>{if(e.target===tournamentModal)closeTournament();});
-document.getElementById("saveTournament").onclick=async()=>{const b=saveTournament,m=tournamentMessage,id=tournamentId.value,p={sport:tSport.value,name:tName.value.trim(),venue:tVenue.value.trim()||null,start_date:tStart.value||null,end_date:tEnd.value||null,entry_fee:Number(tFee.value||0),status:tStatus.value,description:tDescription.value.trim()||null};if(!p.name){m.textContent="Tournament name is required.";return;}if(!Number.isFinite(p.entry_fee)||p.entry_fee<0){m.textContent="Enter a valid entry fee.";return;}if(p.start_date&&p.end_date&&p.end_date<p.start_date){m.textContent="End date cannot be before start date.";return;}b.disabled=true;m.textContent="Saving...";try{const q=id?await db.from("tournaments").update(p).eq("id",id):await db.from("tournaments").insert(p);if(q.error)throw q.error;delete cache.tournaments;await counts();await showSection();closeTournament();alert(id?"Tournament updated.":"Tournament added.");}catch(e){m.textContent="Save failed: "+e.message;}finally{b.disabled=false;}};
-async function deleteTournament(id,name,b){if(!confirm('Delete "'+name+'"?'))return;b.disabled=true;try{const {error}=await db.from("tournaments").delete().eq("id",id);if(error)throw error;delete cache.tournaments;await counts();await showSection();alert("Tournament deleted.");}catch(e){alert("Delete failed: "+e.message);b.disabled=false;}}
+
+document.getElementById("closeTournament").onclick=closeTournament;
+
+tournamentModal.addEventListener("click",e=>{
+
+if(e.target===tournamentModal)closeTournament();
+
+});
+
+document.getElementById("saveTournament").onclick=async()=>{
+
+const b=saveTournament;
+
+const m=tournamentMessage;
+
+const id=tournamentId.value;
+
+const p={
+
+sport:tSport.value,
+
+name:tName.value.trim(),
+
+venue:tVenue.value.trim()||null,
+
+start_date:tStart.value||null,
+
+end_date:tEnd.value||null,
+
+entry_fee:Number(tFee.value||0),
+
+status:tStatus.value,
+
+description:tDescription.value.trim()||null
+
+};
+
+if(!p.name){m.textContent="Tournament name is required.";return;}
+
+if(!Number.isFinite(p.entry_fee)||p.entry_fee<0){m.textContent="Enter a valid entry fee.";return;}
+
+if(p.start_date&&p.end_date&&p.end_date<p.start_date){m.textContent="End date cannot be before start date.";return;}
+
+b.disabled=true;
+
+m.textContent="Saving...";
+
+try{
+
+const q=id
+
+?await db.from("tournaments").update(p).eq("id",id)
+
+:await db.from("tournaments").insert(p);
+
+if(q.error)throw q.error;
+
+delete cache.tournaments;
+
+await counts();
+
+await showSection();
+
+closeTournament();
+
+alert(id?"Tournament updated.":"Tournament added.");
+
+}catch(e){
+
+m.textContent="Save failed: "+e.message;
+
+}finally{
+
+b.disabled=false;
+
+}
+
+};
+
+async function deleteTournament(id,name,b){
+
+if(!confirm('Delete "'+name+'"?'))return;
+
+b.disabled=true;
+
+try{
+
+const {error}=await db.from("tournaments").delete().eq("id",id);
+
+if(error)throw error;
+
+delete cache.tournaments;
+
+await counts();
+
+await showSection();
+
+alert("Tournament deleted.");
+
+}catch(e){
+
+alert("Delete failed: "+e.message);
+
+b.disabled=false;
+
+}
+
+}
 
 /* Existing Squad editor and Storage uploads */
-function openSquad(r,n){editingRegistration=r;editingNotes=JSON.parse(JSON.stringify(n||{}));editingPlayers=Array.isArray(editingNotes.players)?editingNotes.players.map(p=>({...p})):[];editTeamName.textContent=(r.team_name||"Team")+" | "+String(editingNotes.sport||r.sport||"").toUpperCase();editMessage.textContent="";renderSquadForm();editModal.style.display="block";}
-function renderSquadForm(){const m=editingNotes.manager||{},logo=imgUrl(editingNotes.team_logo),mp=imgUrl(m.photo);editForm.innerHTML=`<h3>Team Information</h3><label>Team Name</label><input id="editTeamNameInput" type="text" value="${esc(editingRegistration.team_name||"")}"><label>Team Logo</label>${logo?`<img class="preview" src="${logo}">`:""}<input id="teamLogoFile" type="file" accept="image/jpeg,image/png,image/webp"><h3>Team Manager</h3><label>Manager Name</label><input id="managerName" type="text" value="${esc(m.name||"")}"><label>Manager Photo</label>${mp?`<img class="preview" src="${mp}">`:""}<input id="managerPhotoFile" type="file" accept="image/jpeg,image/png,image/webp"><h3>Players (${editingPlayers.length})</h3><div id="playersEditor"></div>`;renderPlayers();}
-function renderPlayers(){playersEditor.innerHTML=editingPlayers.length?editingPlayers.map((p,i)=>`<div class="player-edit"><h4>Player ${i+1} ${p.is_captain?"- CAPTAIN":""}</h4>${imgUrl(p.photo)?`<img src="${imgUrl(p.photo)}">`:""}<label>Player Name</label><input class="player-name" data-i="${i}" type="text" value="${esc(p.name||"")}"><label>Player Photo</label><input class="player-photo" data-i="${i}" type="file" accept="image/jpeg,image/png,image/webp"><label><input type="radio" name="captainChoice" value="${i}" ${p.is_captain?"checked":""}> Make Captain</label><button class="danger-button remove-player" data-i="${i}">Remove Player</button></div>`).join(""):'<p class="muted">No players added yet.</p>';}
-editForm.addEventListener("input",e=>{if(e.target.matches(".player-name"))editingPlayers[+e.target.dataset.i].name=e.target.value;});
-editForm.addEventListener("change",e=>{if(e.target.name==="captainChoice"){editingPlayers.forEach((p,i)=>p.is_captain=i===+e.target.value);renderPlayers();}});
-editForm.addEventListener("click",e=>{if(e.target.matches(".remove-player")){const i=+e.target.dataset.i;if(confirm("Remove this player?")){editingPlayers.splice(i,1);if(editingPlayers.length&&!editingPlayers.some(p=>p.is_captain))editingPlayers[0].is_captain=true;renderPlayers();}}});
-addPlayerButton.onclick=()=>{const s=editingNotes.sport||editingRegistration?.sport;if(editingPlayers.length>=limitFor(s)){alert("Maximum "+limitFor(s)+" players allowed.");return;}editingPlayers.push({name:"",photo:"",is_captain:editingPlayers.length===0});renderPlayers();};
-function closeSquad(){editModal.style.display="none";editingRegistration=null;}closeEditButton.onclick=closeSquad;editModal.addEventListener("click",e=>{if(e.target===editModal)closeSquad();});
-async function upload(file,folder){if(!file)return null;if(!["image/jpeg","image/png","image/webp"].includes(file.type))throw Error("Only JPG, PNG or WEBP images allowed.");if(file.size>5*1024*1024)throw Error("Image must be under 5 MB.");const ext=(file.name.split(".").pop()||"jpg").replace(/[^a-z0-9]/gi,""),path=folder+"/"+crypto.randomUUID()+"."+ext;const {data,error}=await db.storage.from(STORAGE_BUCKET).upload(path,file,{upsert:false,contentType:file.type});if(error)throw error;return db.storage.from(STORAGE_BUCKET).getPublicUrl(data.path).data.publicUrl;}
-async function saveNotes(id,n){let q=await db.from("registrations").update({notes:n}).eq("id",id);if(q.error)q=await db.from("registrations").update({notes:JSON.stringify(n)}).eq("id",id);if(q.error)throw q.error;}
-saveSquadButton.onclick=async()=>{if(!editingRegistration)return;saveSquadButton.disabled=true;editMessage.textContent="Saving...";try{const n=JSON.parse(JSON.stringify(editingNotes)),team=editTeamNameInput.value.trim(),s=n.sport||editingRegistration.sport;if(!team)throw Error("Team name is required.");if(editingPlayers.length>limitFor(s))throw Error("Player limit exceeded.");if(editingPlayers.some(p=>!String(p.name||"").trim()))throw Error("Enter every player name.");if(editingPlayers.length&&!editingPlayers.some(p=>p.is_captain))throw Error("Select a captain.");const logo=teamLogoFile.files[0];if(logo)n.team_logo=await upload(logo,"team-logos");n.manager=n.manager||{};n.manager.name=managerName.value.trim();if(managerPhotoFile.files[0])n.manager.photo=await upload(managerPhotoFile.files[0],"manager-photos");for(const f of document.querySelectorAll(".player-photo"))if(f.files[0])editingPlayers[+f.dataset.i].photo=await upload(f.files[0],"player-photos");n.players=editingPlayers.map(p=>({...p,name:p.name.trim(),is_captain:!!p.is_captain}));n.captain_name=n.players.find(p=>p.is_captain)?.name||"";const {error}=await db.from("registrations").update({team_name:team}).eq("id",editingRegistration.id);if(error)throw error;await saveNotes(editingRegistration.id,n);delete cache.registrations;closeSquad();await showSection();await counts();alert("Squad updated successfully.");}catch(e){editMessage.textContent="Error: "+e.message;alert("Could not save: "+e.message);}finally{saveSquadButton.disabled=false;}};
+
+function openSquad(r,n){
+
+editingRegistration=r;
+
+editingNotes=JSON.parse(JSON.stringify(n||{}));
+
+editingPlayers=Array.isArray(editingNotes.players)?editingNotes.players.map(p=>({...p})):[];
+
+editTeamName.textContent=(r.team_name||"Team")+" | "+String(editingNotes.sport||r.sport||"").toUpperCase();
+
+editMessage.textContent="";
+
+renderSquadForm();
+
+editModal.style.display="block";
+
+}
+
+function renderSquadForm(){
+
+const m=editingNotes.manager||{};
+
+const logo=imgUrl(editingNotes.team_logo);
+
+const mp=imgUrl(m.photo);
+
+editForm.innerHTML=`
+
+<h3>Team Information</h3>
+
+<label>Team Name</label>
+
+<input id="editTeamNameInput" type="text" value="${esc(editingRegistration.team_name||"")}">
+
+<label>Team Logo</label>
+
+${logo?`<img class="preview" src="${logo}">`:""}
+
+<input id="teamLogoFile" type="file" accept="image/jpeg,image/png,image/webp">
+
+<h3>Team Manager</h3>
+
+<label>Manager Name</label>
+
+<input id="managerName" type="text" value="${esc(m.name||"")}">
+
+<label>Manager Photo</label>
+
+${mp?`<img class="preview" src="${mp}">`:""}
+
+<input id="managerPhotoFile" type="file" accept="image/jpeg,image/png,image/webp">
+
+<h3>Players (${editingPlayers.length})</h3>
+
+<div id="playersEditor"></div>
+
+`;
+
+renderPlayers();
+
+}
+
+function renderPlayers(){
+
+playersEditor.innerHTML=editingPlayers.length
+
+?editingPlayers.map((p,i)=>`
+
+<div class="player-edit">
+
+<h4>Player ${i+1} ${p.is_captain?"- CAPTAIN":""}</h4>
+
+${imgUrl(p.photo)?`<img src="${imgUrl(p.photo)}">`:""}
+
+<label>Player Name</label>
+
+<input class="player-name" data-i="${i}" type="text" value="${esc(p.name||"")}">
+
+<label>Player Photo</label>
+
+<input class="player-photo" data-i="${i}" type="file" accept="image/jpeg,image/png,image/webp">
+
+<label><input type="radio" name="captainChoice" value="${i}" ${p.is_captain?"checked":""}> Make Captain</label>
+
+<button class="danger-button remove-player" data-i="${i}">Remove Player</button>
+
+</div>
+
+`).join("")
+
+:'<p class="muted">No players added yet.</p>';
+
+}
+
+editForm.addEventListener("input",e=>{
+
+if(e.target.matches(".player-name"))editingPlayers[+e.target.dataset.i].name=e.target.value;
+
+});
+
+editForm.addEventListener("change",e=>{
+
+if(e.target.name==="captainChoice"){
+
+editingPlayers.forEach((p,i)=>p.is_captain=i===+e.target.value);
+
+renderPlayers();
+
+}
+
+});
+
+editForm.addEventListener("click",e=>{
+
+if(e.target.matches(".remove-player")){
+
+const i=+e.target.dataset.i;
+
+if(confirm("Remove this player?")){
+
+editingPlayers.splice(i,1);
+
+if(editingPlayers.length&&!editingPlayers.some(p=>p.is_captain))editingPlayers[0].is_captain=true;
+
+renderPlayers();
+
+}
+
+}
+
+});
+
+addPlayerButton.onclick=()=>{
+
+const s=editingNotes.sport||editingRegistration?.sport;
+
+if(editingPlayers.length>=limitFor(s)){
+
+alert("Maximum "+limitFor(s)+" players allowed.");
+
+return;
+
+}
+
+editingPlayers.push({name:"",photo:"",is_captain:editingPlayers.length===0});
+
+renderPlayers();
+
+};
+
+function closeSquad(){
+
+editModal.style.display="none";
+
+editingRegistration=null;
+
+}
+
+closeEditButton.onclick=closeSquad;
+
+editModal.addEventListener("click",e=>{
+
+if(e.target===editModal)closeSquad();
+
+});
+
+async function upload(file,folder){
+
+if(!file)return null;
+
+if(!["image/jpeg","image/png","image/webp"].includes(file.type))throw Error("Only JPG, PNG or WEBP images allowed.");
+
+if(file.size>5*1024*1024)throw Error("Image must be under 5 MB.");
+
+const ext=(file.name.split(".").pop()||"jpg").replace(/[^a-z0-9]/gi,"");
+
+const path=folder+"/"+crypto.randomUUID()+"."+ext;
+
+const {data,error}=await db.storage.from(STORAGE_BUCKET).upload(path,file,{
+
+upsert:false,
+
+contentType:file.type
+
+});
+
+if(error)throw error;
+
+return db.storage.from(STORAGE_BUCKET).getPublicUrl(data.path).data.publicUrl;
+
+}
+
+async function saveNotes(id,n){
+
+let q=await db.from("registrations").update({notes:n}).eq("id",id);
+
+if(q.error)q=await db.from("registrations").update({notes:JSON.stringify(n)}).eq("id",id);
+
+if(q.error)throw q.error;
+
+}
+
+saveSquadButton.onclick=async()=>{
+
+if(!editingRegistration)return;
+
+saveSquadButton.disabled=true;
+
+editMessage.textContent="Saving...";
+
+try{
+
+const n=JSON.parse(JSON.stringify(editingNotes));
+
+const team=editTeamNameInput.value.trim();
+
+const s=n.sport||editingRegistration.sport;
+
+if(!team)throw Error("Team name is required.");
+
+if(editingPlayers.length>limitFor(s))throw Error("Player limit exceeded.");
+
+if(editingPlayers.some(p=>!String(p.name||"").trim()))throw Error("Enter every player name.");
+
+if(editingPlayers.length&&!editingPlayers.some(p=>p.is_captain))throw Error("Select a captain.");
+
+const logo=teamLogoFile.files[0];
+
+if(logo)n.team_logo=await upload(logo,"team-logos");
+
+n.manager=n.manager||{};
+
+n.manager.name=managerName.value.trim();
+
+if(managerPhotoFile.files[0]){
+
+n.manager.photo=await upload(managerPhotoFile.files[0],"manager-photos");
+
+}
+
+for(const f of document.querySelectorAll(".player-photo")){
+
+if(f.files[0])editingPlayers[+f.dataset.i].photo=await upload(f.files[0],"player-photos");
+
+}
+
+n.players=editingPlayers.map(p=>({...p,name:p.name.trim(),is_captain:!!p.is_captain}));
+
+n.captain_name=n.players.find(p=>p.is_captain)?.name||"";
+
+const {error}=await db.from("registrations").update({team_name:team}).eq("id",editingRegistration.id);
+
+if(error)throw error;
+
+await saveNotes(editingRegistration.id,n);
+
+delete cache.registrations;
+
+closeSquad();
+
+await showSection();
+
+await counts();
+
+alert("Squad updated successfully.");
+
+}catch(e){
+
+editMessage.textContent="Error: "+e.message;
+
+alert("Could not save: "+e.message);
+
+}finally{
+
+saveSquadButton.disabled=false;
+
+}
+
+};
+
+/* Website Content Management */
+
+const contentSections={
+
+about:"About Us",
+
+journey:"Our Journey",
+
+founder:"Our Founder",
+
+co_founder:"Our Co-Founder",
+
+mission:"Our Mission",
+
+vision:"Our Vision",
+
+gallery:"Gallery",
+
+contact:"Contact Us",
+
+sponsors:"Our Sponsors"
+
+};
+
+async function renderSiteContent(rows){
+
+sectionBody.innerHTML=`
+
+<div class="notice">
+
+Manage your website content here. Draft content is hidden from public visitors.
+
+</div>
+
+<h3 id="contentFormTitle">Add Website Content</h3>
+
+<input type="hidden" id="contentId">
+
+<label>Content Section</label>
+
+<select id="contentSection">
+
+${Object.entries(contentSections).map(([key,value])=>
+
+`<option value="${key}">${value}</option>`).join("")}
+
+</select>
+
+<label>Title</label>
+
+<input id="contentTitle" type="text" placeholder="Enter title" style="width:100%">
+
+<label>Content / Description</label>
+
+<textarea id="contentBody" placeholder="Write your content here..." style="width:100%;min-height:130px"></textarea>
+
+<label>Image URL (optional)</label>
+
+<input id="contentImageUrl" type="text" placeholder="Paste image URL" style="width:100%">
+
+<label>Or Upload Image</label>
+
+<input id="contentImageFile" type="file" accept="image/jpeg,image/png,image/webp">
+
+<label>Website / Social Link (optional)</label>
+
+<input id="contentLink" type="text" placeholder="https://..." style="width:100%">
+
+<label>Display Order</label>
+
+<input id="contentOrder" type="number" value="0" style="width:100%">
+
+<label>Publishing Status</label>
+
+<select id="contentStatus" style="width:100%">
+
+<option value="draft">Draft — Hidden from public</option>
+
+<option value="published">Published — Visible on website</option>
+
+</select>
+
+<div class="modal-actions">
+
+<button id="saveSiteContent">Save Content</button>
+
+<button class="secondary" id="clearSiteContent">Clear Form</button>
+
+</div>
+
+<p id="contentMessage" class="small-note"></p>
+
+<hr>
+
+<h3>Saved Website Content</h3>
+
+<div id="savedContentList"></div>
+
+`;
+
+const el=id=>document.getElementById(id);
+
+function clearForm(){
+
+el("contentId").value="";
+
+el("contentSection").value="about";
+
+el("contentTitle").value="";
+
+el("contentBody").value="";
+
+el("contentImageUrl").value="";
+
+el("contentImageFile").value="";
+
+el("contentLink").value="";
+
+el("contentOrder").value="0";
+
+el("contentStatus").value="draft";
+
+el("contentFormTitle").textContent="Add Website Content";
+
+el("contentMessage").textContent="";
+
+}
+
+function renderList(){
+
+const container=el("savedContentList");
+
+if(!rows.length){
+
+container.innerHTML='<p class="muted">No website content added yet.</p>';
+
+return;
+
+}
+
+container.innerHTML=rows.map(r=>`
+
+<div class="record">
+
+<h3>${esc(r.title)}</h3>
+
+<p><b>Section:</b> ${esc(contentSections[r.section]||r.section)}</p>
+
+<p><b>Status:</b> ${esc(r.status)}</p>
+
+<p><b>Display Order:</b> ${esc(r.sort_order)}</p>
+
+${r.image_url?`<img class="content-image" src="${imgUrl(r.image_url)}" alt="Content image">`:""}
+
+<p>${esc(r.content?.body||"")}</p>
+
+${r.link_url?`<p><b>Link:</b> ${esc(r.link_url)}</p>`:""}
+
+<button class="edit-button" data-content-edit="${esc(r.id)}">Edit</button>
+
+<button data-content-toggle="${esc(r.id)}">
+
+${r.status==="published"?"Unpublish":"Publish"}
+
+</button>
+
+<button class="danger" data-content-delete="${esc(r.id)}">Delete</button>
+
+</div>
+
+`).join("");
+
+container.querySelectorAll("[data-content-edit]").forEach(btn=>{
+
+btn.onclick=()=>{
+
+const r=rows.find(x=>String(x.id)===btn.dataset.contentEdit);
+
+if(!r)return;
+
+el("contentId").value=r.id;
+
+el("contentSection").value=r.section;
+
+el("contentTitle").value=r.title||"";
+
+el("contentBody").value=r.content?.body||"";
+
+el("contentImageUrl").value=r.image_url||"";
+
+el("contentLink").value=r.link_url||"";
+
+el("contentOrder").value=r.sort_order??0;
+
+el("contentStatus").value=r.status||"draft";
+
+el("contentImageFile").value="";
+
+el("contentFormTitle").textContent="Edit Website Content";
+
+el("contentMessage").textContent="Editing selected content.";
+
+window.scrollTo({top:0,behavior:"smooth"});
+
+};
+
+});
+
+container.querySelectorAll("[data-content-toggle]").forEach(btn=>{
+
+btn.onclick=async()=>{
+
+const r=rows.find(x=>String(x.id)===btn.dataset.contentToggle);
+
+if(!r)return;
+
+const newStatus=r.status==="published"?"draft":"published";
+
+if(!confirm("Change status to "+newStatus+"?"))return;
+
+btn.disabled=true;
+
+try{
+
+const {error}=await db.from("site_content")
+
+.update({status:newStatus,updated_at:new Date().toISOString()})
+
+.eq("id",r.id);
+
+if(error)throw error;
+
+await reloadContent();
+
+}catch(e){
+
+alert("Status update failed: "+e.message);
+
+btn.disabled=false;
+
+}
+
+};
+
+});
+
+container.querySelectorAll("[data-content-delete]").forEach(btn=>{
+
+btn.onclick=async()=>{
+
+const r=rows.find(x=>String(x.id)===btn.dataset.contentDelete);
+
+if(!r||!confirm('Delete "'+r.title+'" permanently?'))return;
+
+btn.disabled=true;
+
+try{
+
+const {error}=await db.from("site_content").delete().eq("id",r.id);
+
+if(error)throw error;
+
+await reloadContent();
+
+}catch(e){
+
+alert("Delete failed: "+e.message);
+
+btn.disabled=false;
+
+}
+
+};
+
+});
+
+}
+
+async function reloadContent(){
+
+const {data,error}=await db.from("site_content")
+
+.select("*")
+
+.order("sort_order",{ascending:true});
+
+if(error)throw error;
+
+rows=data||[];
+
+cache.sitecontent=rows;
+
+renderList();
+
+}
+
+el("clearSiteContent").onclick=clearForm;
+
+el("saveSiteContent").onclick=async()=>{
+
+const btn=el("saveSiteContent");
+
+const message=el("contentMessage");
+
+const id=el("contentId").value;
+
+const title=el("contentTitle").value.trim();
+
+if(!title){
+
+message.textContent="Please enter a title.";
+
+return;
+
+}
+
+btn.disabled=true;
+
+message.textContent="Saving content...";
+
+try{
+
+let imageUrl=el("contentImageUrl").value.trim()||null;
+
+const imageFile=el("contentImageFile").files[0];
+
+if(imageFile){
+
+imageUrl=await upload(imageFile,"site-content");
+
+}
+
+const payload={
+
+section:el("contentSection").value,
+
+title:title,
+
+content:{body:el("contentBody").value.trim()},
+
+image_url:imageUrl,
+
+link_url:el("contentLink").value.trim()||null,
+
+sort_order:Number(el("contentOrder").value||0),
+
+status:el("contentStatus").value,
+
+updated_at:new Date().toISOString()
+
+};
+
+const result=id
+
+?await db.from("site_content").update(payload).eq("id",id)
+
+:await db.from("site_content").insert(payload);
+
+if(result.error)throw result.error;
+
+clearForm();
+
+await reloadContent();
+
+message.textContent="Content saved successfully.";
+
+}catch(e){
+
+message.textContent="Save failed: "+e.message;
+
+}finally{
+
+btn.disabled=false;
+
+}
+
+};
+
+renderList();
+
+}
 
 /* Sections */
-async function showSection(){if(active==="overview"){overview();return;}sectionTitle.textContent=titles[active];sectionBody.textContent="Loading...";try{const rows=await records(active);
-if(active==="tournaments"){const list=filter(rows);sectionBody.innerHTML=`<p class="muted">Manage tournament details here.</p><button id="addTournamentBtn">+ Add Tournament</button>`+(list.length?list.map((r,i)=>`<div class="record"><h3>${esc(r.name||"Tournament")}</h3><p><b>Sport:</b> ${esc(r.sport||"—")}</p><p><b>Venue:</b> ${esc(r.venue||"—")}</p><p><b>Dates:</b> ${esc(r.start_date||"—")} to ${esc(r.end_date||"—")}</p><p><b>Entry Fee:</b> ${esc(r.entry_fee??0)}</p><p><b>Status:</b> ${esc(r.status||"—")}</p><p><b>Description:</b> ${esc(r.description||"—")}</p><button class="edit-button" data-edit-t="${esc(r.id)}">Edit</button><button class="danger" data-del-t="${esc(r.id)}" data-name="${esc(r.name||"tournament")}">Delete</button></div>`).join(""):'<p class="muted">No tournaments found.</p>');document.getElementById("addTournamentBtn").onclick=()=>tournamentEditor();sectionBody.querySelectorAll("[data-edit-t]").forEach(b=>b.onclick=()=>{const r=list.find(x=>String(x.id)===b.dataset.editT);if(r)tournamentEditor(r);});sectionBody.querySelectorAll("[data-del-t]").forEach(b=>b.onclick=()=>deleteTournament(b.dataset.delT,b.dataset.name,b));return;}
-if(active==="registrations"){const list=rows.filter(matchesSport);if(!list.length){sectionBody.innerHTML='<p class="muted">No registrations found.</p>';return;}sectionBody.innerHTML=list.map((r,i)=>{const n=notesOf(r),ps=Array.isArray(n.players)?n.players:[],m=n.manager||{},st=String(r.status||"pending").toLowerCase(),logo=imgUrl(n.team_logo),managerPhoto=imgUrl(m.photo),captain=ps.find(p=>p.is_captain),people=ps.map((p,j)=>{const photo=imgUrl(p.photo);return `<div class="squad-person">${photo?`<img src="${photo}" alt="${esc(p.name||"Player")}">`:'<div class="no-photo">No photo</div>'}<strong>${esc(p.name||"Unnamed")}</strong>${p.is_captain?'<small>★ CAPTAIN</small>':`<small>Player ${j+1}</small>`}</div>`;}).join("");return `<div class="record"><h3>Registration ${i+1}</h3><p><b>Type:</b> ${esc(n.registration_type_label||n.registration_type||"—")}</p><p><b>Sport:</b> ${esc(n.sport||r.sport||"—")}</p><p><b>Team:</b> ${esc(r.team_name||"—")}</p><p><b>Contact:</b> ${esc(r.contact_name||"—")}</p><p><b>Email:</b> ${esc(r.email||"—")} | <b>Phone:</b> ${esc(r.phone||"—")}</p>${logo?`<img src="${logo}" width="100" alt="Team logo">`:""}${m.name?`<h3>Team Manager</h3><div class="squad-grid"><div class="squad-person">${managerPhoto?`<img src="${managerPhoto}" alt="Team Manager">`:'<div class="no-photo">No photo</div>'}<strong>${esc(m.name)}</strong><small>TEAM MANAGER</small></div></div>`:""}<h3>Captain</h3><p>${esc(captain?.name||n.captain_name||"—")}</p><h3>Team Squad (${ps.length})</h3>${ps.length?`<div class="squad-grid">${people}</div>`:'<p class="muted">No players added to this squad.</p>'}<p><b>Status:</b> ${esc(st)}</p><button class="edit-button" data-edit-r="${esc(r.id)}">Edit Squad</button>${st==="pending"?`<button data-act="approved" data-id="${esc(r.id)}">Approve</button><button class="secondary" data-act="rejected" data-id="${esc(r.id)}">Reject</button>`:st==="approved"?`<button class="danger" data-act="delete" data-id="${esc(r.id)}">Delete Registration</button>`:""}</div>`;}).join("");sectionBody.querySelectorAll("[data-edit-r]").forEach(b=>b.onclick=()=>{const r=list.find(x=>String(x.id)===b.dataset.editR);openSquad(r,notesOf(r));});sectionBody.querySelectorAll(".squad-person img").forEach(img=>img.onclick=()=>{photoViewerImage.src=img.src;photoViewer.style.display="flex";});sectionBody.querySelectorAll("[data-act]").forEach(b=>b.onclick=async()=>{const action=b.dataset.act,id=b.dataset.id;if(!confirm(action==="delete"?"Permanently delete registration?":"Set status to "+action+"?"))return;b.disabled=true;const q=action==="delete"?await db.from("registrations").delete().eq("id",id):await db.from("registrations").update({status:action}).eq("id",id);if(q.error){alert(q.error.message);b.disabled=false;return;}delete cache.registrations;await showSection();await counts();});return;}
-const list=filter(rows);sectionBody.innerHTML=list.length?list.map((r,i)=>`<div class="record"><b>Record ${i+1}</b>${Object.entries(r).filter(([k,v])=>v!==null&&v!==""&&!["id","created_at","updated_at"].includes(k)).map(([k,v])=>`<p><b>${esc(k.replaceAll("_"," "))}:</b> ${esc(typeof v==="object"?JSON.stringify(v):v)}</p>`).join("")}</div>`).join(""):'<p class="muted">No records found.</p>';
-}catch(e){sectionBody.innerHTML='<div class="notice">Database access error: '+esc(e.message)+'</div>';}}
-document.querySelectorAll("nav button").forEach(b=>b.onclick=async()=>{document.querySelectorAll("nav button").forEach(x=>x.classList.remove("active"));b.classList.add("active");active=b.dataset.table;await showSection();});
-document.getElementById("sport").addEventListener("change",async e=>{selectedSport=String(e.target.value||"all").toLowerCase();cache={};await counts();if(active==="overview"){overview();}else{await showSection();}});
-logout.onclick=async()=>{await db.auth.signOut();location.replace("admin.html");};
-(async()=>{if(await checkAdmin()){await counts();overview();}})();
-</script></body></html>
+
+async function showSection(){
+
+if(active==="overview"){
+
+overview();
+
+return;
+
+}
+
+sectionTitle.textContent=titles[active]||active;
+
+sectionBody.textContent="Loading...";
+
+try{
+
+let rows;
+
+if(active==="sitecontent"){
+
+const {data,error}=await db.from("site_content")
+
+.select("*")
+
+.order("sort_order",{ascending:true});
+
+if(error)throw error;
+
+rows=data||[];
+
+cache.sitecontent=rows;
+
+}else{
+
+rows=await records(active);
+
+}
+
+if(active==="sitecontent"){
+
+await renderSiteContent(rows);
+
+return;
+
+}
+
+if(active==="tournaments"){
+
+const list=filter(rows);
+
+sectionBody.innerHTML=`
+
+<p class="muted">Manage tournament details here.</p>
+
+<button id="addTournamentBtn">+ Add Tournament</button>
+
+`+(list.length?list.map((r,i)=>`
+
+<div class="record">
+
+<h3>${esc(r.name||"Tournament")}</h3>
+
+<p><b>Sport:</b> ${esc(r.sport||"—")}</p>
+
+<p><b>Venue:</b> ${esc(r.venue||"—")}</p>
+
+<p><b>Dates:</b> ${esc(r.start_date||"—")} to ${esc(r.end_date||"—")}</p>
+
+<p><b>Entry Fee:</b> ${esc(r.entry_fee??0)}</p>
+
+<p><b>Status:</b> ${esc(r.status||"—")}</p>
+
+<p><b>Description:</b> ${esc(r.description||"—")}</p>
+
+<button class="edit-button" data-edit-t="${esc(r.id)}">Edit</button>
+
+<button class="danger" data-del-t="${esc(r.id)}" data-name="${esc(r.name||"tournament")}">Delete</button>
+
+</div>
+
+`).join(""):'<p class="muted">No tournaments found.</p>');
+
+document.getElementById("addTournamentBtn").onclick=()=>tournamentEditor();
+
+sectionBody.querySelectorAll("[data-edit-t]").forEach(b=>{
+
+b.onclick=()=>{
+
+const r=list.find(x=>String(x.id)===b.dataset.editT);
+
+if(r)tournamentEditor(r);
+
+};
+
+});
+
+sectionBody.querySelectorAll("[data-del-t]").forEach(b=>{
+
+b.onclick=()=>deleteTournament(b.dataset.delT,b.dataset.name,b);
+
+});
+
+return;
+
+}
+
+if(active==="registrations"){
+
+const list=rows.filter(matchesSport);
+
+if(!list.length){
+
+sectionBody.innerHTML='<p class="muted">No registrations found.</p>';
+
+return;
+
+}
+
+sectionBody.innerHTML=list.map((r,i)=>{
+
+const n=notesOf(r);
+
+const ps=Array.isArray(n.players)?n.players:[];
+
+const m=n.manager||{};
+
+const st=String(r.status||"pending").toLowerCase();
+
+const logo=imgUrl(n.team_logo);
+
+const managerPhoto=imgUrl(m.photo);
+
+const captain=ps.find(p=>p.is_captain);
+
+const people=ps.map((p,j)=>{
+
+const photo=imgUrl(p.photo);
+
+return `
+
+<div class="squad-person">
+
+${photo?`<img src="${photo}" alt="${esc(p.name||"Player")}">`:'<div class="no-photo">No photo</div>'}
+
+<strong>${esc(p.name||"Unnamed")}</strong>
+
+${p.is_captain?'<small>★ CAPTAIN</small>':`<small>Player ${j+1}</small>`}
+
+</div>
+
+`;
+
+}).join("");
+
+return `
+
+<div class="record">
+
+<h3>Registration ${i+1}</h3>
+
+<p><b>Type:</b> ${esc(n.registration_type_label||n.registration_type||"—")}</p>
+
+<p><b>Sport:</b> ${esc(n.sport||r.sport||"—")}</p>
+
+<p><b>Team:</b> ${esc(r.team_name||"—")}</p>
+
+<p><b>Contact:</b> ${esc(r.contact_name||"—")}</p>
+
+<p><b>Email:</b> ${esc(r.email||"—")} | <b>Phone:</b> ${esc(r.phone||"—")}</p>
+
+${logo?`<img src="${logo}" width="100" alt="Team logo">`:""}
+
+${m.name?`
+
+<h3>Team Manager</h3>
+
+<div class="squad-grid">
+
+<div class="squad-person">
+
+${managerPhoto?`<img src="${managerPhoto}" alt="Team Manager">`:'<div class="no-photo">No photo</div>'}
+
+<strong>${esc(m.name)}</strong>
+
+<small>TEAM MANAGER</small>
+
+</div>
+
+</div>
+
+`:""}
+
+<h3>Captain</h3>
+
+<p>${esc(captain?.name||n.captain_name||"—")}</p>
+
+<h3>Team Squad (${ps.length})</h3>
+
+${ps.length?`<div class="squad-grid">${people}</div>`:'<p class="muted">No players added to this squad.</p>'}
+
+<p><b>Status:</b> ${esc(st)}</p>
+
+<button class="edit-button" data-edit-r="${esc(r.id)}">Edit Squad</button>
+
+${st==="pending"?`
+
+<button data-act="approved" data-id="${esc(r.id)}">Approve</button>
+
+<button class="secondary" data-act="rejected" data-id="${esc(r.id)}">Reject</button>
+
+`:st==="approved"?`
+
+<button class="danger" data-act="delete" data-id="${esc(r.id)}">Delete Registration</button>
+
+`:""}
+
+</div>
+
+`;
+
+}).join("");
+
+sectionBody.querySelectorAll("[data-edit-r]").forEach(b=>{
+
+b.onclick=()=>{
+
+const r=list.find(x=>String(x.id)===b.dataset.editR);
+
+openSquad(r,notesOf(r));
+
+};
+
+});
+
+sectionBody.querySelectorAll(".squad-person img").forEach(img=>{
+
+img.onclick=()=>{
+
+photoViewerImage.src=img.src;
+
+photoViewer.style.display="flex";
+
+};
+
+});
+
+sectionBody.querySelectorAll("[data-act]").forEach(b=>{
+
+b.onclick=async()=>{
+
+const action=b.dataset.act;
+
+const id=b.dataset.id;
+
+if(!confirm(action==="delete"?"Permanently delete registration?":"Set status to "+action+"?"))return;
+
+b.disabled=true;
+
+const q=action==="delete"
+
+?await db.from("registrations").delete().eq("id",id)
+
+:await db.from("registrations").update({status:action}).eq("id",id);
+
+if(q.error){
+
+alert(q.error.message);
+
+b.disabled=false;
+
+return;
+
+}
+
+delete cache.registrations;
+
+await showSection();
+
+await counts();
+
+};
+
+});
+
+return;
+
+}
+
+const list=filter(rows);
+
+sectionBody.innerHTML=list.length
+
+?list.map((r,i)=>`
+
+<div class="record">
+
+<b>Record ${i+1}</b>
+
+${Object.entries(r)
+
+.filter(([k,v])=>v!==null&&v!==""&&!["id","created_at","updated_at"].includes(k))
+
+.map(([k,v])=>`
+
+<p><b>${esc(k.replaceAll("_"," "))}:</b>
+
+${esc(typeof v==="object"?JSON.stringify(v):v)}
+
+</p>
+
+`).join("")}
+
+</div>
+
+`).join("")
+
+:'<p class="muted">No records found.</p>';
+
+}catch(e){
+
+sectionBody.innerHTML='<div class="notice">Database access error: '+esc(e.message)+'</div>';
+
+}
+
+}
+
+/* Navigation */
+
+document.querySelectorAll("nav button").forEach(b=>{
+
+b.onclick=async()=>{
+
+document.querySelectorAll("nav button").forEach(x=>x.classList.remove("active"));
+
+b.classList.add("active");
+
+active=b.dataset.table;
+
+await showSection();
+
+};
+
+});
+
+document.getElementById("sport").addEventListener("change",async e=>{
+
+selectedSport=String(e.target.value||"all").toLowerCase();
+
+cache={};
+
+await counts();
+
+if(active==="overview"){
+
+overview();
+
+}else{
+
+await showSection();
+
+}
+
+});
+
+logout.onclick=async()=>{
+
+await db.auth.signOut();
+
+location.replace("admin.html");
+
+};
+
+/* Start Dashboard */
+
+(async()=>{
+
+if(await checkAdmin()){
+
+await counts();
+
+overview();
+
+}
+
+})();
+
+</script>
+
+</body>
+
+</html>
