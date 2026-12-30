@@ -1627,7 +1627,29 @@ document.querySelectorAll("[data-del-t]").forEach(b=>b.onclick=()=>deleteTournam
 return;
 
 }
+if(active==="players"){
+  const list=filter(rows);
 
+  $("sectionBody").innerHTML=list.length
+    ? list.map(p=>`
+      <div class="record">
+        ${p.photo_url
+          ? `<img src="${esc(p.photo_url)}"
+            alt="${esc(p.full_name)}"
+            style="width:120px;height:150px;
+            object-fit:contain;background:white;
+            border-radius:8px;display:block;margin-bottom:12px;">`
+          : "<p>No player photo</p>"}
+
+        <h3>${esc(p.full_name)}</h3>
+        <p><b>Sport:</b> ${esc(p.sport||"—")}</p>
+        <p><b>Status:</b> ${esc(p.status||"—")}</p>
+      </div>
+    `).join("")
+    : "<p>No players found.</p>";
+
+  return;
+}
 if(active==="registrations"){
 
 const list=rows.filter(matchesSport);
