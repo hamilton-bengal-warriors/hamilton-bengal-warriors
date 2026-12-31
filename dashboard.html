@@ -11,6 +11,7 @@
 <title>Central Admin | Hamilton Bengal Warriors</title>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="squad-poster.js"></script>
 
 <style>
 
@@ -1615,8 +1616,19 @@ const list=(await records("registrations")).filter(r=>r.status==="approved"&&mat
 const card=(p,role)=>`<div class="squad-person">${imgUrl(p.photo)?`<img src="${imgUrl(p.photo)}">`:"<div>No photo</div>"}<strong>${esc(p.name||"—")}</strong><small>${role}</small></div>`;
 $("sectionBody").innerHTML=list.map(r=>{
 const n=notesOf(r),ps=n.players||[],m=n.manager||{},c=ps.find(p=>p.is_captain);
-return `<div class="record">${imgUrl(n.team_logo)?`<img src="${imgUrl(n.team_logo)}" width="100">`:""}<h3>${esc(r.team_name)}</h3><p>${esc(sportOf(r))}</p><h3>Manager &amp; Captain</h3><div class="squad-grid">${m.name?card(m,"Team Manager"):""}${c?card(c,"★ Captain"):""}</div><h3>Players (${ps.length})</h3><div class="squad-grid">${ps.map((p,i)=>card(p,p.is_captain?"★ Captain":"Player "+(i+1))).join("")}</div><button data-squad="${esc(r.id)}">Edit Squad</button></div>`;
+return `<div class="record">${imgUrl(n.team_logo)?`<img src="${imgUrl(n.team_logo)}" width="100">`:""}<h3>${esc(r.team_name)}</h3><p>${esc(sportOf(r))}</p><h3>Manager &amp; Captain</h3><div class="squad-grid">${m.name?card(m,"Team Manager"):""}${c?card(c,"★ Captain"):""}</div><h3>Players (${ps.length})</h3><div class="squad-grid">${ps.map((p,i)=>card(p,p.is_captain?"★ Captain":"Player "+(i+1))).join("")}</div><p class="small-note">${r.squad_published?"🟢 Published: shown on the "+esc(sportOf(r))+" page":"⚪ Hidden: not shown on the website"}</p><button data-squad="${esc(r.id)}">Edit Squad</button> <button data-squad-pub="${esc(r.id)}">${r.squad_published?"Hide":"Publish"}</button> <button class="danger" data-squad-del="${esc(r.id)}">Delete</button></div>`;
 }).join("")||"<p>No approved squads yet.</p>";
+const squadAction=async(rid,remove)=>{
+const r=list.find(y=>String(y.id)===rid);
+if(remove){if(!confirm('Delete the squad of "'+r.team_name+'" permanently?'))return;}
+else if(!("squad_published" in r)){alert("Please run the new SQL in Supabase first.");return;}
+const t=db.from("registrations");
+const q=await(remove?t.delete():t.update({squad_published:!r.squad_published})).eq("id",r.id).select();
+if(q.error||!q.data.length){alert("Failed: "+(q.error?q.error.message:"nothing changed"));return;}
+delete cache.registrations;await showSection();
+};
+document.querySelectorAll("[data-squad-pub]").forEach(x=>x.onclick=()=>squadAction(x.dataset.squadPub,false));
+document.querySelectorAll("[data-squad-del]").forEach(x=>x.onclick=()=>squadAction(x.dataset.squadDel,true));
 document.querySelectorAll("[data-squad]").forEach(x=>x.onclick=()=>{const r=list.find(y=>String(y.id)===x.dataset.squad);openSquad(r,notesOf(r));});
 document.querySelectorAll(".squad-person img").forEach(img=>img.onclick=()=>{$("photoViewerImage").src=img.src;$("photoViewer").style.display="flex";});
 const old=filter(await records("teams"));
@@ -2383,6 +2395,12 @@ if(active==="players"){
       <input id="makeSquadName" type="text"
         placeholder="Enter squad name" style="width:100%">
 
+      <label>Tournament (from your list)</label>
+      <select id="makeSquadTour" style="width:100%"></select>
+      <label>Tournament name on the poster (you can change it)</label>
+      <input id="makeSquadTourName" type="text"
+        placeholder="Type any tournament name" style="width:100%">
+
       <div id="managerArea"></div>
       <div id="squadPlayerArea">
         <p class="muted">Choose a sport first.</p>
@@ -2418,6 +2436,16 @@ if(active==="players"){
   const count=$("makeSquadCount");
 
   if(selectedSport!=="all")sportInput.value=selectedSport;
+
+  const tourList=await records("tournaments");
+  const tourPick=$("makeSquadTour");
+  const fillTours=()=>{
+    tourPick.innerHTML='<option value="">Choose tournament, or type below</option>'+
+      tourList.filter(t=>String(t.sport||"").toLowerCase()===sportInput.value)
+        .map(t=>`<option>${esc(t.name)}</option>`).join("");
+  };
+  fillTours();
+  tourPick.onchange=()=>{ $("makeSquadTourName").value=tourPick.value; };
 
   let chosen=[];
 
@@ -2517,6 +2545,8 @@ if(active==="players"){
   sportInput.onchange=()=>{
     chosen=[];
     message.textContent="";
+    $("makeSquadTourName").value="";
+    fillTours();
     renderChoices();
   };
 
@@ -2559,7 +2589,8 @@ if(active==="players"){
         manager_player_id:managerId,
         captain_player_id:captain,
         vice_captain_player_id:null,
-        player_ids:chosen
+        player_ids:chosen,
+        tournament_name:$("makeSquadTourName").value.trim()
       };
 
       const {error}=await db.from("hwb_squads").insert(payload);
@@ -2579,70 +2610,45 @@ if(active==="players"){
 
   $("existingSquads").innerHTML=squads.length?
     squads.map(s=>{
-      const squadPlayers=(s.player_ids||[]).map(id=>
-  list.find(x=>String(x.id)===String(id))
-).filter(Boolean);
-      const captain=list.find(p=>
-        String(p.id)===String(s.captain_player_id)
-      );
-      const manager=list.find(p=>
-        String(p.id)===String(s.manager_player_id)
-      );
-
       return `
         <div class="record">
           <h3>${esc(s.squad_name)}</h3>
-          <p><b>Sport:</b> ${esc(s.sport)}</p><button class="danger"
+          <p><b>Sport:</b> ${esc(s.sport)}</p>
+          <label>Tournament name on the poster</label>
+          <input data-tour-name="${esc(s.id)}" type="text" style="width:100%"
+            value="${esc(s.tournament_name||"")}">
+          <button data-tour-save="${esc(s.id)}">Save Name</button>
+          <div data-poster="${esc(s.id)}" style="margin:15px 0"></div>
+          <button class="danger"
   data-delete-squad="${esc(s.id)}">
   Delete Squad
 </button>
-          <div style="display:flex;gap:20px;flex-wrap:wrap;margin:15px 0">
-
-  ${String(s.sport).toLowerCase() !== "badminton" ? `
-  <div style="text-align:center;width:130px">
-    <b>Team Manager</b>
-    ${manager?.photo_url
-      ? `<img src="${esc(manager.photo_url)}"
-          alt="${esc(manager.full_name)}"
-          style="width:110px;height:130px;object-fit:contain;
-          background:white;border-radius:8px;display:block;margin:8px auto">`
-      : '<p>No Photo</p>'}
-    <b>${esc(manager?.full_name || "Not assigned")}</b>
-  </div>
-  ` : ""}
-
-  <div style="text-align:center;width:130px">
-    <b>Team Captain</b>
-    ${captain?.photo_url
-      ? `<img src="${esc(captain.photo_url)}"
-          alt="${esc(captain.full_name)}"
-          style="width:110px;height:130px;object-fit:contain;
-          background:white;border-radius:8px;display:block;margin:8px auto">`
-      : '<p>No Photo</p>'}
-    <b>${esc(captain?.full_name || "Not found")}</b>
-  </div>
-
-</div>
-<div style="display:flex;flex-wrap:wrap;gap:12px">
-${squadPlayers.map(p=>`
-  <div style="width:120px;text-align:center;
-    background:#29243b;padding:10px;border-radius:8px">
-    ${p.photo_url
-  ? `<img src="${esc(p.photo_url)}"
-      alt="${esc(p.full_name)}"
-      style="width:100px;height:120px;
-      object-fit:contain;background:white;
-      border-radius:6px">`
-  : "<p>No Photo</p>"
-}
-    <p>${esc(p.full_name)}</p>
-  </div>
-`).join("")}
-</div>
         </div>
       `;
     }).join("")
     :'<p class="muted">No squads created yet.</p>';
+// SQUAD POSTERS (admin only, never published)
+for(const q of squads){
+  const find=id=>list.find(x=>String(x.id)===String(id));
+  const who=p=>({name:p?.full_name||"",photo:p?.photo_url||""});
+  const players=(q.player_ids||[]).map(find).filter(Boolean).map(p=>({
+    ...who(p),is_captain:String(p.id)===String(q.captain_player_id)}));
+  const slot=[...document.querySelectorAll("[data-poster]")].find(x=>x.dataset.poster===String(q.id));
+  const input=[...document.querySelectorAll("[data-tour-name]")].find(x=>x.dataset.tourName===String(q.id));
+  const saveBtn=[...document.querySelectorAll("[data-tour-save]")].find(x=>x.dataset.tourSave===String(q.id));
+  if(!window.HBWPoster){slot.innerHTML='<p class="muted">Upload squad-poster.js to see the poster.</p>';continue;}
+  const data={hbw:true,sport:String(q.sport).toLowerCase(),players,
+    tournament:q.tournament_name||"Hamilton Bengal Warriors",
+    manager:who(find(q.manager_player_id)),
+    captain:{name:"Not provided",...players.find(p=>p.is_captain)}};
+  const card=window.HBWPoster.mount(slot,data);
+  input.oninput=()=>card.then(c=>c.setTournament(input.value.trim()||"Hamilton Bengal Warriors"));
+  saveBtn.onclick=async()=>{
+    const r=await db.from("hwb_squads").update({tournament_name:input.value.trim()}).eq("id",q.id).select();
+    if(r.error||!r.data.length){alert("Could not save: "+(r.error?r.error.message:"nothing changed"));return;}
+    delete cache.hwb_squads;q.tournament_name=input.value.trim();alert("Saved.");
+  };
+}
 // DELETE EXISTING SQUAD
 document.querySelectorAll("[data-delete-squad]").forEach(btn => {
   btn.onclick = async () => {
