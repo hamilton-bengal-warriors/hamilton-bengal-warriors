@@ -1645,6 +1645,54 @@ document.querySelectorAll("[data-old-del]").forEach(x=>x.onclick=()=>change(x.da
 return;
 }
 
+if(active==="rules"){
+const {data,error}=await db.from("tournament_rules").select("*").order("created_at");
+if(error)throw error;
+delete cache.tournaments;
+const ts=await records("tournaments"),sports=["cricket","football","badminton"],cap=v=>v[0].toUpperCase()+v.slice(1);
+const tname=id=>ts.find(t=>String(t.id)===String(id))?.name||"General";
+$("sectionBody").innerHTML=`<div class="content-form-box"><input type="hidden" id="ruleId">
+<label>Select Sport</label><select id="ruleSport">${sports.map(v=>`<option value="${v}">${cap(v)}</option>`).join("")}</select>
+<label>Tournament</label><select id="ruleTour" style="width:100%"></select>
+<label>Title</label><input id="ruleTitle" style="width:100%">
+<label>Rules</label><textarea id="ruleBody" style="width:100%;min-height:180px"></textarea>
+<div class="modal-actions"><button id="ruleSave">Save Rules</button><button class="secondary" id="ruleClear">Clear</button></div></div>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px">${sports.map(sp=>`<div><h3>${cap(sp)}</h3>${data.filter(r=>r.sport===sp).map(r=>`<div class="record"><b>${esc(r.title)}</b><p class="small-note">${esc(tname(r.tournament_id))}</p><p style="white-space:pre-wrap">${esc(r.body)}</p><p class="small-note">${r.published?"Public":"Hidden"}</p><button data-rule-pub="${esc(r.id)}">${r.published?"Hide":"Publish"}</button><button class="edit-button" data-rule-edit="${esc(r.id)}">Edit</button><button class="danger" data-rule-del="${esc(r.id)}">Delete</button></div>`).join("")||'<p class="muted">No rules yet.</p>'}</div>`).join("")}</div>`;
+const fill=sel=>{$("ruleTour").innerHTML='<option value="">General</option>'+ts.filter(t=>String(t.sport).toLowerCase()===$("ruleSport").value).map(t=>`<option value="${esc(t.id)}">${esc(t.name)}</option>`).join("");$("ruleTour").value=sel||"";};
+if(selectedSport!=="all")$("ruleSport").value=selectedSport;
+fill();
+$("ruleSport").onchange=()=>fill();
+$("ruleClear").onclick=()=>showSection();
+$("ruleSave").onclick=async()=>{
+const id=$("ruleId").value,b=$("ruleSave");
+const p={sport:$("ruleSport").value,tournament_id:$("ruleTour").value||null,title:$("ruleTitle").value.trim(),body:$("ruleBody").value.trim()};
+if(!p.title||!p.body){alert("Write a title and rules.");return;}
+b.disabled=true;
+const q=id?await db.from("tournament_rules").update(p).eq("id",id):await db.from("tournament_rules").insert(p);
+if(q.error){alert("Save failed: "+q.error.message);b.disabled=false;return;}
+await showSection();
+};
+document.querySelectorAll("[data-rule-edit]").forEach(x=>x.onclick=()=>{
+const r=data.find(y=>String(y.id)===x.dataset.ruleEdit);
+$("ruleId").value=r.id;$("ruleSport").value=r.sport;fill(r.tournament_id);
+$("ruleTitle").value=r.title;$("ruleBody").value=r.body;
+$("ruleTitle").scrollIntoView({behavior:"smooth"});
+});
+document.querySelectorAll("[data-rule-pub]").forEach(x=>x.onclick=async()=>{
+const r=data.find(y=>String(y.id)===x.dataset.rulePub);
+const {error}=await db.from("tournament_rules").update({published:!r.published}).eq("id",r.id);
+if(error){alert(error.message);return;}
+await showSection();
+});
+document.querySelectorAll("[data-rule-del]").forEach(x=>x.onclick=async()=>{
+if(!confirm("Delete these rules?"))return;
+const {error}=await db.from("tournament_rules").delete().eq("id",x.dataset.ruleDel);
+if(error){alert(error.message);return;}
+await showSection();
+});
+return;
+}
+
 rows=await records(active);
 
 if(active==="tournaments"){
