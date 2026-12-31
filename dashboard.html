@@ -1616,8 +1616,13 @@ return;
 
 if(active==="teams"){
 const list=(await records("registrations")).filter(r=>r.status==="approved"&&matchesSport(r)&&notesOf(r).registration_type==="squad");
-$("sectionBody").innerHTML=list.map(r=>`<div class="record"><h3>${esc(r.team_name)}</h3><p>${esc(sportOf(r))}</p><ol>${(notesOf(r).players||[]).map(x=>`<li>${esc(x.name)}${x.is_captain?" ★":""}</li>`).join("")}</ol><button data-squad="${esc(r.id)}">Edit Squad</button></div>`).join("")||"<p>No approved squads yet.</p>";
+const card=(p,role)=>`<div class="squad-person">${imgUrl(p.photo)?`<img src="${imgUrl(p.photo)}">`:"<div>No photo</div>"}<strong>${esc(p.name||"—")}</strong><small>${role}</small></div>`;
+$("sectionBody").innerHTML=list.map(r=>{
+const n=notesOf(r),ps=n.players||[],m=n.manager||{},c=ps.find(p=>p.is_captain);
+return `<div class="record">${imgUrl(n.team_logo)?`<img src="${imgUrl(n.team_logo)}" width="100">`:""}<h3>${esc(r.team_name)}</h3><p>${esc(sportOf(r))}</p><h3>Manager &amp; Captain</h3><div class="squad-grid">${m.name?card(m,"Team Manager"):""}${c?card(c,"★ Captain"):""}</div><h3>Players (${ps.length})</h3><div class="squad-grid">${ps.map((p,i)=>card(p,p.is_captain?"★ Captain":"Player "+(i+1))).join("")}</div><button data-squad="${esc(r.id)}">Edit Squad</button></div>`;
+}).join("")||"<p>No approved squads yet.</p>";
 document.querySelectorAll("[data-squad]").forEach(x=>x.onclick=()=>{const r=list.find(y=>String(y.id)===x.dataset.squad);openSquad(r,notesOf(r));});
+document.querySelectorAll(".squad-person img").forEach(img=>img.onclick=()=>{$("photoViewerImage").src=img.src;$("photoViewer").style.display="flex";});
 return;
 }
 
