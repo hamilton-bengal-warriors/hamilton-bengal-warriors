@@ -680,6 +680,24 @@ return list.length?`<h3 style="margin-top:20px">${type}</h3><div style="display:
 document.getElementById("officials").style.display="";
 })();
 </script>
+<script>
+(async()=>{
+const box=document.getElementById("fixtures");
+if(!box||!window.supabase)return;
+const db=window.supabase.createClient("https://zcmittelzvkgheruzuoj.supabase.co","sb_publishable_1-FLXWD_2rPjuDb_b2NSrw_jmtO6f9c");
+const [t,d]=await Promise.all([db.from("tournaments").select("id,name").eq("sport","cricket"),db.from("tournament_draws").select("*").eq("published",true)]);
+if(t.error||d.error)return;
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+const html=d.data.map(x=>{
+const n=t.data.find(y=>y.id===x.tournament_id);
+if(!n)return "";
+return `<h3 style="margin-top:20px">${esc(n.name)}${"cricket"==="cricket"?` (${esc(x.overs)} overs)`:""}</h3><div style="display:flex;flex-wrap:wrap;gap:12px">${x.groups.map((g,i)=>`<div style="flex:1;min-width:180px;padding:12px;background:#25252e;border:1px solid #555;border-radius:10px;color:#fff"><b>Group ${"ABCD"[i]}</b>${g.map(v=>`<div>${esc(v)}</div>`).join("")}</div>`).join("")}</div>`+x.matches.map(m=>`<div style="margin-top:10px;padding:12px;background:#25252e;border:1px solid #555;border-radius:10px;color:#fff;text-align:center"><small>${esc(m.stage)}</small><br><b>${esc(m.a)} vs ${esc(m.b)}</b><br><small>${[m.date,m.time,m.venue].filter(Boolean).map(esc).join(" | ")}</small></div>`).join("");
+}).join("");
+if(!html)return;
+const h=box.querySelector("h2");
+box.innerHTML=(h?h.outerHTML:"<h2>Fixtures</h2>")+html;
+})();
+</script>
 </body>
 
 </html>
