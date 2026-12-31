@@ -1249,6 +1249,17 @@ document.getElementById("annList").innerHTML=data.map(r=>`<div class="card" styl
 document.getElementById("announcements").style.display="";
 })();
 </script>
+<script>
+(async()=>{
+if(!window.supabase)return;
+const db=window.supabase.createClient("https://zcmittelzvkgheruzuoj.supabase.co","sb_publishable_1-FLXWD_2rPjuDb_b2NSrw_jmtO6f9c");
+const {data,error}=await db.from("tournaments").select("*").eq("status","upcoming").order("start_date");
+if(error||!data.length)return;
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+const card=document.querySelector("#tournaments .card");
+card.outerHTML=data.map(t=>`<div class="card" style="margin:14px 0"><h3>🏆 ${esc(t.name)}</h3><p>${esc(String(t.sport||"").toUpperCase())}</p>${t.venue?`<p>📍 ${esc(t.venue)}</p>`:""}${t.start_date?`<p>📅 ${esc(t.start_date)}${t.end_date?" to "+esc(t.end_date):""}</p>`:""}<p>Entry Fee: $${esc(t.entry_fee??0)}</p>${t.description?`<p style="white-space:pre-wrap">${esc(t.description)}</p>`:""}<p><a href="registration.html" style="color:#f5c542;font-weight:bold">Register Now →</a></p></div>`).join("");
+})();
+</script>
 </body>
 
 </html>
