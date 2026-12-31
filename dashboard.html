@@ -458,7 +458,7 @@ for(const [t,id] of [
 
 ]){
 
-try{$(id).textContent=filter(await records(t)).length;}
+try{$(id).textContent=t==="teams"?filter(await records("registrations")).filter(r=>r.status==="approved"&&notesOf(r).registration_type==="squad").length:filter(await records(t)).length;}
 
 catch(e){$(id).textContent="—";}
 
@@ -1623,6 +1623,25 @@ return `<div class="record">${imgUrl(n.team_logo)?`<img src="${imgUrl(n.team_log
 }).join("")||"<p>No approved squads yet.</p>";
 document.querySelectorAll("[data-squad]").forEach(x=>x.onclick=()=>{const r=list.find(y=>String(y.id)===x.dataset.squad);openSquad(r,notesOf(r));});
 document.querySelectorAll(".squad-person img").forEach(img=>img.onclick=()=>{$("photoViewerImage").src=img.src;$("photoViewer").style.display="flex";});
+const old=filter(await records("teams"));
+const key=t=>"team_name" in t?"team_name":"name";
+$("sectionBody").insertAdjacentHTML("beforeend",old.length?"<hr><h3>Old Teams</h3>"+old.map(t=>`<div class="record"><h3>${esc(t[key(t)])}</h3><button class="edit-button" data-old-edit="${esc(t.id)}">Edit</button><button class="danger" data-old-del="${esc(t.id)}">Delete</button></div>`).join(""):"");
+const change=async(id,name)=>{
+const t=old.find(x=>String(x.id)===id);
+let q;
+if(name===null){
+if(!confirm('Delete "'+t[key(t)]+'" permanently?'))return;
+q=await db.from("teams").delete().eq("id",t.id).select();
+}else{
+const v=prompt("New team name:",t[key(t)]);
+if(!v||!v.trim())return;
+q=await db.from("teams").update({[key(t)]:v.trim()}).eq("id",t.id).select();
+}
+if(q.error||!q.data.length){alert("Failed: "+(q.error?q.error.message:"nothing changed"));return;}
+delete cache.teams;await showSection();
+};
+document.querySelectorAll("[data-old-edit]").forEach(x=>x.onclick=()=>change(x.dataset.oldEdit,""));
+document.querySelectorAll("[data-old-del]").forEach(x=>x.onclick=()=>change(x.dataset.oldDel,null));
 return;
 }
 
