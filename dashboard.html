@@ -2237,7 +2237,7 @@ if(demo.length)h+=`<p class="small-note">Empty places: ${demo.length} | Approved
 const rows=e.data.filter(x=>x.tournament_id===t.id),K=bm?HM:fb?HF:HB,R=K.resolve(d,rows);
 const logo=(n,size)=>{const r=b.data.filter(x=>x.tournament_id===t.id&&x.team_name===n&&notesOf(x).registration_type==="squad").pop(),u=r?imgUrl(notesOf(r).team_logo):"";return u?`<img src="${u}" alt="" style="width:${size}px;height:${size}px;object-fit:cover;border-radius:50%;vertical-align:middle;background:#fff">`:"";};
 h+=d.groups.map((g,i)=>`<h3>Group ${L[i]}</h3>`+g.map(n=>`<div style="margin:6px 0">${logo(n,34)} ${esc(n)}${d.groups.length>1?` <select data-move="${esc(n)}">${d.groups.map((_,k)=>`<option value="${k}"${k===i?" selected":""}>Group ${L[k]}</option>`).join("")}</select>`:""}</div>`).join("")).join("");
-h+="<h3>Fixtures</h3>"+d.matches.map((m,i)=>`<div data-match="${m.id}" style="border-top:1px solid #555;padding:10px 0"><b>${i+1}. ${esc(m.stage)}</b><br>${(()=>{const z=R.matches.find(y=>y.id===m.id);return `<div style="margin:8px 0">${logo(z.a,44)} <b>${esc(vsLabel(z.a))}</b> &nbsp;vs&nbsp; ${logo(z.b,44)} <b>${esc(vsLabel(z.b))}</b>${vsNote(m,z)?`<br><small style="color:#f5c542">${esc(vsNote(m,z))}</small>`:""}</div>`;})()}<select data-f="a">${opt([...new Set([...names,...demo])],m.a)}</select> vs <select data-f="b">${opt([...new Set([...names,...demo])],m.b)}</select><br><input type="date" data-f="date" value="${esc(m.date)}"> <input type="time" data-f="time" value="${esc(m.time)}"> <input data-f="venue" placeholder="Venue" value="${esc(m.venue)}"><br>${cr||fb||bm?(()=>{const z=R.matches.find(y=>y.id===m.id),r=rows.find(y=>y.match_id===m.id);return `<p class="small-note">${r?(R.res[m.id]?esc(K.result(r.data).text)+(r.published?" (Public)":" (Hidden)"):"Saved result does not match these teams"):esc(vsLabel(z.a))+" vs "+esc(vsLabel(z.b))}</p>${r||(names.includes(z.a)&&names.includes(z.b))?`<button data-result>${r?"Edit Result":"Add Result"}</button>`:""}`;})():""}<button data-msave>Save</button><button class="danger" data-mdel>Delete</button></div>`).join("");
+h+="<h3>Fixtures</h3>"+d.matches.map((m,i)=>`<div data-match="${m.id}" style="border-top:1px solid #555;padding:10px 0"><b>${i+1}. ${esc(m.stage)}</b><br>${(()=>{const z=R.matches.find(y=>y.id===m.id);return `<div style="margin:8px 0">${logo(z.a,44)} <b>${esc(vsLabel(z.a))}</b> &nbsp;vs&nbsp; ${logo(z.b,44)} <b>${esc(vsLabel(z.b))}</b>${vsNote(m,z)?`<br><small style="color:#f5c542">${esc(vsNote(m,z))}</small>`:""}</div>`;})()}${R.res[m.id]?`<div style="margin:6px 0"><button type="button" data-rposter>🖼️ Result Poster (${R.res[m.id].published?"Published":"Hidden"})</button><div data-rslot></div></div>`:""}<select data-f="a">${opt([...new Set([...names,...demo])],m.a)}</select> vs <select data-f="b">${opt([...new Set([...names,...demo])],m.b)}</select><br><input type="date" data-f="date" value="${esc(m.date)}"> <input type="time" data-f="time" value="${esc(m.time)}"> <input data-f="venue" placeholder="Venue" value="${esc(m.venue)}"><br>${cr||fb||bm?(()=>{const z=R.matches.find(y=>y.id===m.id),r=rows.find(y=>y.match_id===m.id);return `<p class="small-note">${r?(R.res[m.id]?esc(K.result(r.data).text)+(r.published?" (Public)":" (Hidden)"):"Saved result does not match these teams"):esc(vsLabel(z.a))+" vs "+esc(vsLabel(z.b))}</p>${r||(names.includes(z.a)&&names.includes(z.b))?`<button data-result>${r?"Edit Result":"Add Result"}</button>`:""}`;})():""}<button data-msave>Save</button><button class="danger" data-mdel>Delete</button></div>`).join("");
 return h+'<button data-add>+ Add Match</button></div>';
 }).join("")||'<p class="muted">No tournaments found.</p>';
 document.querySelectorAll("[data-tour]").forEach(box=>{
@@ -2295,6 +2295,17 @@ return {p,slot:wrap.querySelector("div")};
 });
 for(const x of items)await HBWPoster.fixture(x.slot,info,x.p);
 };
+on("[data-rposter]",async x=>{
+const slot=x.parentElement.querySelector("[data-rslot]");
+if(slot.childElementCount){slot.innerHTML="";return;}
+if(!window.HBWPoster?.result){slot.innerHTML='<p class="muted">Upload the new squad-poster.js to see posters.</p>';return;}
+const mid=x.closest("[data-match]").dataset.match,row=R.res[mid],m=d.matches.find(y=>y.id===mid),data=row.data,out=K.result(data);
+const p=data.nr||isBad?null:K.best([data],out.winner);
+slot.innerHTML=`<button type="button">${row.published?"Hide":"Publish"}</button><div style="margin-top:8px"></div>`;
+slot.querySelector("button").onclick=()=>save(db.from("match_results").update({published:!row.published}).eq("tournament_id",id).eq("match_id",mid));
+await HBWPoster.result(slot.querySelector("div"),info,{stage:m.stage,when:[m.date&&m.date.split("-").reverse().join("/"),m.time,m.venue].filter(Boolean).join("  ·  "),data,result:out,
+mom:p&&{name:p.name,photo:p.photo,team:p.team,stats:info.sport==="cricket"?p.runs+" runs, "+p.wk+" wickets":p.g+" goals, "+p.a+" assists"}});
+});
 panel.ontoggle=()=>{panel.open?openPosters.add(tour.id):openPosters.delete(tour.id);showPosters();};
 showPosters();
 on("[data-remove]",async()=>{if(confirm("Delete this draw and all its fixtures?")&&await wipe())await save(db.from("tournament_draws").delete().eq("tournament_id",id));});

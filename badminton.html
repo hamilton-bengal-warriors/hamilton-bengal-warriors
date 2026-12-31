@@ -795,7 +795,7 @@ if(t.error||d.error)return;
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
 const card="margin-top:12px;padding:12px;background:#25252e;border:1px solid #555;border-radius:10px;color:#fff;text-align:center";
 const img=(u,s)=>/^https:\/\//.test(u||"")?`<img src="${esc(u)}" alt="" style="width:${s}px;height:${s}px;object-fit:cover;border-radius:50%;vertical-align:middle;background:#fff">`:"";
-const posterJobs=[];
+const posterJobs=[],resultJobs=[];
 let fx="",tb="",rs="";
 d.data.forEach(x=>{
 const tour=t.data.find(y=>y.id===x.tournament_id);
@@ -810,10 +810,13 @@ note:m=>vsNote(x.matches.find(y=>y.id===m.id),m),result:m=>R.res[m.id]?HM.result
 tb+=title+R.tables.map(g=>`<h4>${esc(g.label)}</h4><div style="overflow-x:auto"><table style="width:100%"><tr>${["Team","P","W","L","Game +/-","Point +/-","Pts"].map(h=>`<th>${h}</th>`).join("")}</tr>${g.rows.map(r=>`<tr><td>${img(logo(r.name),30)} ${esc(r.name)}</td>${[r.p,r.w,r.l,r.gd,r.pd,r.pts].map(c=>`<td>${c}</td>`).join("")}</tr>`).join("")}</table></div>`).join("");
 const played=R.matches.filter(m=>R.res[m.id]);
 if(!played.length)return;
-rs+=title+R.champions.map(c=>`<div style="${card};border-color:#f5c542">${img(logo(c[1]),80)}<h3>🏆 ${esc(c[0])}: ${esc(c[1])}</h3></div>`).join("")+played.map(vs).join("");
+const best=null;
+resultJobs.push({o:{sport:"badminton",tournament:tour.name,label:vsLabel,logo:n=>logo(n)},champions:R.champions.map(c=>({stage:/pro/i.test(c[0])?"Pro Final":/social/i.test(c[0])?"Social Final":"Final",name:c[1]})),mot:null,
+items:played.map(m=>{const data=R.res[m.id].data,result=HM.result(data),p=null;
+return {stage:m.stage,when:[m.date&&m.date.split("-").reverse().join("/"),m.time,m.venue].filter(Boolean).join("  ·  "),data,result,mom:p&&{name:p.name,photo:p.photo,team:p.team,stats:""}};})});
 });
 const put=(id,label,html)=>{const box=document.getElementById(id);if(!box||!html)return;const h=box.querySelector("h2");box.innerHTML=(h?h.outerHTML:`<h2>${label}</h2>`)+html;};
-put("table","Points Table",tb);put("results","Match Results",rs);
+put("table","Points Table",tb);
 if(window.HBWPoster){
 const host=document.getElementById("fixtures"),head=host.querySelector("h2");
 const jobs=posterJobs.map(o=>({o,list:HBWPoster.posterList(o.matches,o.result).filter(p=>o.published[p.key])})).filter(j=>j.list.length);
@@ -821,6 +824,15 @@ host.innerHTML=(head?head.outerHTML:"<h2>Fixtures</h2>")+(jobs.length?"":'<p sty
 for(const {o,list} of jobs){
 host.insertAdjacentHTML("beforeend",`<h3 style="margin:26px 0 12px;text-align:center">${esc(o.tournament)}</h3>`);
 for(const p of list)await HBWPoster.fixture(host,o,p);
+}
+const out=document.getElementById("results"),title=out&&out.querySelector("h2");
+if(out&&resultJobs.length){
+out.innerHTML=title?title.outerHTML:"<h2>Match Results</h2>";
+for(const j of resultJobs){
+out.insertAdjacentHTML("beforeend",`<h3 style="margin:26px 0 12px;text-align:center">${esc(j.o.tournament)}</h3>`);
+if(j.champions.length)await HBWPoster.fixture(out,j.o,{key:"Champion",winners:j.champions,mot:j.mot});
+for(const r of j.items)await HBWPoster.result(out,j.o,r);
+}
 }
 }
 })();

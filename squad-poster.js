@@ -107,8 +107,6 @@ matches.forEach(m=>{const k=keyOf(m.stage);if(!keys.includes(k))keys.push(k);});
 const rank=k=>k.startsWith("Group")?0:/^(Pro|Social) Group/.test(k)?1:k==="Quarter-final"?2:k==="Semi-final"?3:k==="Final"?4:5;
 keys.sort((a,b)=>rank(a)-rank(b)||a.localeCompare(b));
 const list=keys.map(k=>({key:k,matches:matches.filter(m=>keyOf(m.stage)===k)}));
-const winners=matches.filter(m=>keyOf(m.stage)==="Final").map(m=>({stage:m.stage,name:result(m)?.winner})).filter(w=>w.name);
-if(winners.length)list.push({key:"Champion",winners});
 return list;
 }
 async function drawFixture(canvas,o,p,scale){
@@ -116,7 +114,9 @@ const W=1200,Sport=cap1(o.sport),label=o.label,group=p.key.includes("Group");
 const teams=group?[...new Set(p.matches.flatMap(m=>[m.a,m.b]))]:[];
 const chips=Math.ceil(teams.length/4),listY=group?444+chips*66+14:448;
 const champ=p.key==="Champion";
-const footY=Math.max(champ?448+p.winners.length*430:listY+p.matches.length*132+16,900),H=footY+66;
+const motH=champ&&p.mot?250:0;
+const footY=Math.max(champ?448+p.winners.length*430+motH:listY+p.matches.length*132+16,900),H=footY+66;
+scale=Math.min(scale,Math.sqrt(16e6/(W*H)));
 canvas.width=W*scale;canvas.height=H*scale;
 const c=canvas.getContext("2d");c.scale(scale,scale);
 const names=champ?p.winners.map(w=>w.name):p.matches.flatMap(m=>[m.a,m.b]);
@@ -146,6 +146,12 @@ text(w.stage==="Final"?"🏆 CHAMPION 🏆":"🏆 "+w.stage.replace(" Final","")
 badge(w.name,600,y+200,108);
 text(label(w.name).toUpperCase(),600,y+350,54,"#fff",640);
 });
+if(p.mot){const y=448+p.winners.length*430,face=await load(p.mot.photo);
+panel(250,y,700,220,28,"rgba(2,27,18,.96)");
+photo(face,278,y+25,150,170,16,p.mot.name);
+text(p.mot.title,690,y+50,30,GOLD,480);
+text(p.mot.name,690,y+112,46,"#fff",480);
+text(p.mot.stats,690,y+170,26,"#cbd5e1",480);}
 }else{
 teams.forEach((n,i)=>{
 const row=Math.floor(i/4),k=Math.min(4,teams.length-row*4),x=600-(k*272-12)/2+(i%4)*272,y=434+row*66;
@@ -166,6 +172,101 @@ const when=[m.date&&m.date.split("-").reverse().join("/"),m.time,m.venue].filter
 const r=o.result(m);
 text(r?r.text:when||"Date and venue to be announced",600,y+103,19,r?"#6ee787":"#cbd5e1",800,"center",r?700:400);
 });
+}
+footer(c,footY);
+}
+
+// ---------- result poster (full match card) ----------
+const ov=b=>Math.floor(b/6)+(b%6?"."+b%6:"");
+const balls=v=>{const [a,b]=String(v||0).split(".");return Number(a)*6+Number(b||0);};
+async function drawResult(canvas,o,r,scale){
+const W=1200,Sport=cap1(o.sport),d=r.data,label=o.label,T=d.teams;
+const sum=(l,k)=>l.reduce((a,p)=>a+(p[k]||0),0);
+const inn=t=>({runs:sum(t.bat,"r")+t.wd+t.nb+t.b+t.lb,wk:t.bat.filter(p=>p.out!=="not out").length,balls:t.bowl.reduce((a,p)=>a+balls(p.o),0)});
+const ROW=40;
+const blocks=[];
+if(o.sport==="cricket"){
+T.forEach((t,i)=>{
+blocks.push({title:t.name+" · Batting",head:["Batter","Status","R","B","4s","6s","SR"],x:[80,420,680,760,845,930,1045],
+rows:t.bat.map(p=>[p,p.out,p.r,p.b,p.f,p.s,p.b?(p.r*100/p.b).toFixed(1):"-"]),
+foot:"Extras "+(t.wd+t.nb+t.b+t.lb)+"  (wd "+t.wd+", nb "+t.nb+", b "+t.b+", lb "+t.lb+")     Total "+inn(t).runs+"/"+inn(t).wk+" ("+ov(inn(t).balls)+" overs)"});
+blocks.push({title:T[1-i].name+" · Bowling",head:["Bowler","O","M","R","W","Econ"],x:[80,620,720,820,920,1045],
+rows:t.bowl.map(p=>[p,p.o,p.m,p.r,p.w,balls(p.o)?(p.r*6/balls(p.o)).toFixed(2):"-"])});
+});
+}else if(o.sport==="football"){
+T.forEach(t=>{
+const list=t.players.filter(p=>p.g||p.a);
+blocks.push({title:t.name+" · Goals & Assists",head:["Player","Goals","Assists"],x:[80,800,980],
+rows:list.map(p=>[p,p.g,p.a]),foot:t.og?"Own goals counted for this team: "+t.og:list.length?"":"No goals"});
+});
+}else{
+blocks.push({title:"Game by game",head:["Game",label(T[0].name),label(T[1].name)],x:[80,520,860],
+rows:T[0].scores.map((v,i)=>["Game "+(i+1),v,T[1].scores[i]])});
+}
+const blockH=b=>64+44+b.rows.length*ROW+(b.foot?46:0)+26;
+const top=r.mom?930:730;
+const footY=Math.max(top+blocks.reduce((a,b)=>a+blockH(b),0)+10,900),H=footY+66;
+scale=Math.min(scale,Math.sqrt(16e6/(W*H)));
+canvas.width=W*scale;canvas.height=H*scale;
+const c=canvas.getContext("2d");c.scale(scale,scale);
+const faces=blocks.flatMap(b=>b.rows.map(x=>x[0]?.photo||""));
+const [bg,flag,logo,l0,l1,momImg,...pics]=await Promise.all([BGS[o.sport]||BGS.cricket,FLAG,LOGO,o.logo(T[0].name)||T[0].logo,o.logo(T[1].name)||T[1].logo,r.mom?.photo,...faces].map(load));
+const {path,grad,panel,text,photo}=tools(c);
+header(c,W,H,Sport,bg,logo,flag);
+c.fillStyle="#c0161e";[[128,174],[142,190],[1018,174],[1004,190]].forEach(([x,y])=>c.fillRect(x,y,66,8));
+text("🏆",262,182,62,GOLD);
+c.save();c.translate(656,180);c.transform(1,0,-.12,1,0,0);text("OFFICIAL "+Sport.toUpperCase()+" RESULT",0,0,48,"#fff",670);c.restore();
+panel(296,222,602,48,24,grad(222,48,"#d2202a","#7a0a10"),3);
+text(o.tournament,597,247,28,"#fff",560);
+text([r.stage,r.when].filter(Boolean).join("  ·  "),600,296,24,GOLD,1080);
+// score board
+panel(60,320,1080,300,28,grad(320,300,"rgba(11,63,42,.96)","rgba(2,27,18,.96)"));
+T.forEach((t,i)=>{
+const x=i?870:330,img=i?l1:l0;
+c.save();c.beginPath();c.arc(x,398,62,0,7);c.fillStyle="#fff";c.fill();c.clip();
+if(img){const k=Math.min(112/img.width,112/img.height);c.drawImage(img,x-img.width*k/2,398-img.height*k/2,img.width*k,img.height*k);}
+else text(String(label(t.name)).charAt(0).toUpperCase(),x,398,60,RED);
+c.restore();c.beginPath();c.arc(x,398,62,0,7);c.lineWidth=4;c.strokeStyle=GOLD;c.stroke();
+text(label(t.name),x,488,38,"#fff",450);
+let big="-",small="";
+if(!d.nr){
+if(o.sport==="cricket"){const n=inn(t);big=n.runs+"/"+n.wk;small="("+ov(n.balls)+" overs)";}
+else if(o.sport==="football"){big=sum(t.players,"g")+t.og;}
+else{big=t.scores.filter((v,k)=>v>T[1-i].scores[k]).length;small=t.scores.length>1?"games":"game";if(t.scores.length===1){big=t.scores[0];small="points";}}
+}
+text(big,x,554,72,GOLD,420);
+if(small)text(small,x,600,22,"#cbd5e1",420,"center",400);
+});
+panel(562,372,76,52,14,grad(372,52,"#c81c25","#73080e"),2);text("VS",600,399,30,"#fff");
+panel(160,642,880,58,29,grad(642,58,"#15803d","#0b4a24"),3);
+text(r.result.text,600,672,34,"#fff",840);
+if(r.mom){
+panel(250,722,700,184,26,"rgba(2,27,18,.96)");
+photo(momImg,272,738,134,152,14,r.mom.name);
+text("⭐ MAN OF THE MATCH",678,762,28,GOLD,500);
+text(r.mom.name,678,814,44,"#fff",500);
+text(label(r.mom.team)+"  ·  "+r.mom.stats,678,868,24,"#cbd5e1",500,"center",400);
+}
+let y=top,face=0;
+for(const b of blocks){
+panel(60,y,1080,blockH(b)-18,18,"rgba(3,24,17,.97)",3);
+path(70,y+10,1060,48,12);c.fillStyle="#9d1119";c.fill();
+text(label(b.title),600,y+35,27,"#fff",1000);
+b.head.forEach((h,i)=>text(h,b.x[i],y+86,21,GOLD,i?320:300,i?"center":"left"));
+let ry=y+128;
+for(const row of b.rows){
+c.fillStyle="rgba(255,255,255,.12)";c.fillRect(76,ry-21,1048,1);
+row.forEach((v,i)=>{
+if(i===0){
+const img=pics[face++];
+if(typeof v==="string")text(v,b.x[0],ry,23,"#fff",300,"left");
+else{photo(img,78,ry-17,34,34,17,v.name);text(v.name,122,ry,23,"#fff",b.head.length>5?220:420,"left");}
+}else text(v??"-",b.x[i],ry,23,"#fff",i===1&&b.head[1]==="Status"?200:150);
+});
+ry+=ROW;
+}
+if(b.foot)text(b.foot,600,ry+4,21,"#cbd5e1",1040,"center",400);
+y+=blockH(b);
 }
 footer(c,footY);
 }
@@ -190,9 +291,19 @@ const save=(blob,name)=>{const a=document.createElement("a");a.href=URL.createOb
 const btn="border:2px solid #f7c843;border-radius:12px;color:#fff;font-weight:bold;padding:14px 20px;cursor:pointer;font-size:16px;flex:1;min-width:200px;margin:0;background:";
 async function card(parent,label,what,file,paint){
 const el=document.createElement("div");el.style.cssText="max-width:900px;margin:0 auto 34px";
-el.innerHTML=`<canvas style="display:block;width:100%;height:auto;border-radius:10px" role="img" aria-label="${esc(label)}"></canvas><div style="display:flex;flex-wrap:wrap;gap:12px;margin-top:12px"><button type="button" data-kind="pdf" style="${btn}#9d1119">📄 Download ${what} as PDF</button><button type="button" data-kind="jpg" style="${btn}#0b5c3a">🖼️ Download ${what} as Image</button></div>`;
+el.innerHTML=`<img alt="${esc(label)}" style="display:block;width:100%;height:auto;min-height:220px;border-radius:10px;background:#0b1a2a"><div style="display:flex;flex-wrap:wrap;gap:12px;margin-top:12px"><button type="button" data-kind="pdf" style="${btn}#9d1119">📄 Download ${what} as PDF</button><button type="button" data-kind="jpg" style="${btn}#0b5c3a">🖼️ Download ${what} as Image</button></div>`;
 parent.appendChild(el);
-const canvas=el.querySelector("canvas");
+const picture=el.querySelector("img");
+let seen=false;
+const show=async()=>{
+seen=true;
+const cv=document.createElement("canvas");await paint(cv,1);
+const blob=await new Promise(ok=>cv.toBlob(ok,"image/jpeg",.9));
+cv.width=cv.height=0;
+if(!blob)return;
+if(picture.src)URL.revokeObjectURL(picture.src);
+picture.src=URL.createObjectURL(blob);picture.style.minHeight="0";
+};
 el.querySelectorAll("button").forEach(b=>b.onclick=async()=>{
 const label=b.textContent;b.disabled=true;b.textContent="Preparing...";
 try{
@@ -205,8 +316,9 @@ else save(pdf(new Uint8Array(await blob.arrayBuffer()),big.width,big.height),nam
 }catch(e){alert("Download failed: "+e.message);}
 b.disabled=false;b.textContent=label;
 });
-await paint(canvas,1);
-return {redraw:()=>paint(canvas,1)};
+const watch=new IntersectionObserver(list=>{if(list.some(x=>x.isIntersecting)){watch.disconnect();show();}},{rootMargin:"700px"});
+watch.observe(el);
+return {redraw:()=>seen?show():null};
 }
 async function mount(parent,squad){
 const s={...squad};if(s.hbw){s.team="Hamilton Bengal Warriors";s.logo=LOGO;}
@@ -214,7 +326,8 @@ const c=await card(parent,s.team+" squad","Squad",()=>s.team+"-"+s.sport+"-squad
 return {setTournament:v=>{s.tournament=v;return c.redraw();}};
 }
 const fixture=(parent,o,p)=>card(parent,o.tournament+" "+p.key,"Poster",()=>o.tournament+"-"+p.key,(cv,k)=>drawFixture(cv,o,p,k));
-window.HBWPoster={mount,fixture,posterList};
+const result=(parent,o,r)=>card(parent,o.tournament+" "+r.stage+" result","Result",()=>o.tournament+"-"+r.stage+"-"+o.label(r.data.teams[0].name)+"-v-"+o.label(r.data.teams[1].name),(cv,k)=>drawResult(cv,o,r,k));
+window.HBWPoster={mount,fixture,result,posterList};
 if(!SPORT)return;
 const box=document.getElementById("squad-container"),Sport=cap1(SPORT);
 try{
