@@ -352,6 +352,7 @@ footer{text-align:center;background:#191919;padding:20px;color:#bbb}
 
 </div>
 
+<div id="liveBox"></div>
 <section id="location">
 
 <h2>📍 Location</h2>
@@ -885,6 +886,16 @@ const t=await db.from("tournaments").select("id,name");
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
 const h=box.querySelector("h2");
 box.innerHTML=(h?h.outerHTML:"<h2>Rules</h2>")+data.map(r=>{const n=(t.data||[]).find(x=>x.id===r.tournament_id);return `<div style="margin:16px 0"><h3>${esc(r.title)}</h3>${n?`<p><b>${esc(n.name)}</b></p>`:""}<p style="white-space:pre-wrap">${esc(r.body)}</p></div>`;}).join("");
+})();
+</script>
+<script>
+(async()=>{
+if(!window.supabase)return;
+const db=window.supabase.createClient("https://zcmittelzvkgheruzuoj.supabase.co","sb_publishable_1-FLXWD_2rPjuDb_b2NSrw_jmtO6f9c");
+const {data,error}=await db.from("tournaments").select("*").eq("sport","football").eq("status","live");
+if(error||!data.length)return;
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+document.getElementById("liveBox").innerHTML=data.map(t=>`<div style="margin:16px auto;max-width:900px;padding:16px;border:2px solid #d71920;border-radius:12px;background:#202027;color:#fff;text-align:center"><span style="background:#d71920;padding:4px 12px;border-radius:20px;font-weight:bold">🔴 LIVE</span><h3>${esc(t.name)}</h3>${t.venue?`<p>📍 ${esc(t.venue)}</p>`:""}${t.start_date?`<p>📅 ${esc(t.start_date)}${t.end_date?" to "+esc(t.end_date):""}</p>`:""}${t.description?`<p style="white-space:pre-wrap">${esc(t.description)}</p>`:""}</div>`).join("");
 })();
 </script>
 </body>
