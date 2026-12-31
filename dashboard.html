@@ -1784,6 +1784,18 @@ return;
 }
 
 if(active==="fixtures"){
+function vsLabel(v){
+const pos=["Winner","Runner-up","3rd","4th","5th","6th","7th","8th"],full={QF:"Quarter-final ",SF:"Semi-final "};
+return String(v)
+.replace(/^([A-H])([1-8])$/,(x,g,n)=>"Group "+g+" "+pos[n-1])
+.replace(/^Winner (?:(Pro|Social) )?(QF|SF)(\d)$/,(x,d,s,n)=>"Winner of "+(d?d+" ":"")+full[s]+n)
+.replace(/^(Pro|Social) G(\d) #([1-8])$/,(x,d,g,n)=>d+" Group "+g+" "+pos[n-1])
+.replace(/^(Pro|Social) #(\d+)$/,"$1 Team $2");
+}
+function vsNote(m,z){
+if(vsLabel(m.a)===m.a&&vsLabel(m.b)===m.b)return "";
+return m.a===z.a&&m.b===z.b?"":vsLabel(m.a)+" vs "+vsLabel(m.b);
+}
 const HB={
 balls:o=>{const [a,b]=String(o||0).split(".");return Number(a)*6+Number(b||0);},
 ov:n=>Math.floor(n/6)+(n%6?"."+n%6:""),
@@ -2166,6 +2178,8 @@ draw();
 const [a,b,c,e]=await Promise.all([db.from("tournaments").select("*").order("start_date"),db.from("registrations").select("*").eq("status","approved"),db.from("tournament_draws").select("*"),db.from("match_results").select("*")]);
 for(const q of [a,b,c,e])if(q.error)throw q.error;
 const L="ABCDEFGH",uid=()=>Math.random().toString(36).slice(2,10);
+const isDemo=(n,names)=>/^Team [A-T]$/.test(n)&&!names.includes(n);
+const sizes=v=>`<option value="">Approved teams only</option>`+[4,6,8,10,12,14,16,18,20].map(n=>`<option value="${n}"${n===v?" selected":""}>${n} teams</option>`).join("");
 const tours=filter(a.data),teamsOf=id=>b.data.filter(r=>r.tournament_id===id&&notesOf(r).registration_type==="other").map(r=>r.team_name);
 const match=(stage,x,y)=>({id:uid(),stage,a:x,b:y,date:"",time:"",venue:""});
 const build=groups=>{
@@ -2196,18 +2210,21 @@ return g;
 };
 const save=async(q)=>{const r=await q;if(r.error){alert("Failed: "+r.error.message);return;}await showSection();};
 const upd=(id,p)=>save(db.from("tournament_draws").update(p).eq("tournament_id",id));
-const opt=(list,v)=>[...new Set([v,...list])].map(n=>`<option${n===v?" selected":""}>${esc(n)}</option>`).join("");
+const opt=(list,v)=>[...new Set([v,...list])].map(n=>`<option value="${esc(n)}"${n===v?" selected":""}>${esc(vsLabel(n))}</option>`).join("");
 const overs=v=>[8,10,15,20].map(o=>`<option value="${o}"${o===v?" selected":""}>${o} overs</option>`).join("");
 $("sectionBody").innerHTML=tours.map(t=>{
 const d=c.data.find(x=>x.tournament_id===t.id),names=teamsOf(t.id),cr=String(t.sport).toLowerCase()==="cricket",fb=String(t.sport).toLowerCase()==="football",bm=String(t.sport).toLowerCase()==="badminton";
 let h=`<div class="record" data-tour="${t.id}"><h3>${esc(t.name)}</h3><p class="small-note">${esc(String(t.sport).toUpperCase())} | Approved teams: ${names.length}</p>`;
 if(cr)h+=`<label>Overs </label><select data-overs>${overs(d?d.overs:20)}</select> `;
-if(!d)return h+(names.length<2?'<p class="muted">At least 2 approved teams are needed for a draw.</p>':'<button data-make>Make Draw</button>')+"</div>";
+const all=d?d.groups.flat():[],demo=all.filter(n=>isDemo(n,names)),waiting=names.filter(n=>!all.includes(n));
+h+=`<label>Total teams </label><select data-size>${sizes(all.length)}</select> `;
+if(!d)return h+'<button data-make>Make Draw</button></div>';
 h+=`<p class="small-note">${d.published?"Public":"Hidden"}</p><button data-publish>${d.published?"Hide":"Publish"}</button><button class="secondary" data-make>Draw Again</button><button class="danger" data-remove>Delete Draw</button>`;
+if(demo.length)h+=`<p class="small-note">Empty places: ${demo.length} | Approved teams waiting: ${waiting.length}</p>`+(waiting.length?'<button data-fill>Put Approved Teams In</button>':"");
 const rows=e.data.filter(x=>x.tournament_id===t.id),K=bm?HM:fb?HF:HB,R=K.resolve(d,rows);
 const logo=(n,size)=>{const r=b.data.filter(x=>x.tournament_id===t.id&&x.team_name===n&&notesOf(x).registration_type==="squad").pop(),u=r?imgUrl(notesOf(r).team_logo):"";return u?`<img src="${u}" alt="" style="width:${size}px;height:${size}px;object-fit:cover;border-radius:50%;vertical-align:middle;background:#fff">`:"";};
 h+=d.groups.map((g,i)=>`<h3>Group ${L[i]}</h3>`+g.map(n=>`<div style="margin:6px 0">${logo(n,34)} ${esc(n)}${d.groups.length>1?` <select data-move="${esc(n)}">${d.groups.map((_,k)=>`<option value="${k}"${k===i?" selected":""}>Group ${L[k]}</option>`).join("")}</select>`:""}</div>`).join("")).join("");
-h+="<h3>Fixtures</h3>"+d.matches.map((m,i)=>`<div data-match="${m.id}" style="border-top:1px solid #555;padding:10px 0"><b>${i+1}. ${esc(m.stage)}</b><br>${(()=>{const z=R.matches.find(y=>y.id===m.id);return `<div style="margin:8px 0">${logo(z.a,44)} <b>${esc(z.a)}</b> &nbsp;vs&nbsp; ${logo(z.b,44)} <b>${esc(z.b)}</b></div>`;})()}<select data-f="a">${opt(names,m.a)}</select> vs <select data-f="b">${opt(names,m.b)}</select><br><input type="date" data-f="date" value="${esc(m.date)}"> <input type="time" data-f="time" value="${esc(m.time)}"> <input data-f="venue" placeholder="Venue" value="${esc(m.venue)}"><br>${cr||fb||bm?(()=>{const z=R.matches.find(y=>y.id===m.id),r=rows.find(y=>y.match_id===m.id);return `<p class="small-note">${r?(R.res[m.id]?esc(K.result(r.data).text)+(r.published?" (Public)":" (Hidden)"):"Saved result does not match these teams"):esc(z.a)+" vs "+esc(z.b)}</p><button data-result>${r?"Edit Result":"Add Result"}</button>`;})():""}<button data-msave>Save</button><button class="danger" data-mdel>Delete</button></div>`).join("");
+h+="<h3>Fixtures</h3>"+d.matches.map((m,i)=>`<div data-match="${m.id}" style="border-top:1px solid #555;padding:10px 0"><b>${i+1}. ${esc(m.stage)}</b><br>${(()=>{const z=R.matches.find(y=>y.id===m.id);return `<div style="margin:8px 0">${logo(z.a,44)} <b>${esc(vsLabel(z.a))}</b> &nbsp;vs&nbsp; ${logo(z.b,44)} <b>${esc(vsLabel(z.b))}</b>${vsNote(m,z)?`<br><small style="color:#f5c542">${esc(vsNote(m,z))}</small>`:""}</div>`;})()}<select data-f="a">${opt([...new Set([...names,...demo])],m.a)}</select> vs <select data-f="b">${opt([...new Set([...names,...demo])],m.b)}</select><br><input type="date" data-f="date" value="${esc(m.date)}"> <input type="time" data-f="time" value="${esc(m.time)}"> <input data-f="venue" placeholder="Venue" value="${esc(m.venue)}"><br>${cr||fb||bm?(()=>{const z=R.matches.find(y=>y.id===m.id),r=rows.find(y=>y.match_id===m.id);return `<p class="small-note">${r?(R.res[m.id]?esc(K.result(r.data).text)+(r.published?" (Public)":" (Hidden)"):"Saved result does not match these teams"):esc(vsLabel(z.a))+" vs "+esc(vsLabel(z.b))}</p>${r||(names.includes(z.a)&&names.includes(z.b))?`<button data-result>${r?"Edit Result":"Add Result"}</button>`:""}`;})():""}<button data-msave>Save</button><button class="danger" data-mdel>Delete</button></div>`).join("");
 return h+'<button data-add>+ Add Match</button></div>';
 }).join("")||'<p class="muted">No tournaments found.</p>';
 document.querySelectorAll("[data-tour]").forEach(box=>{
@@ -2225,13 +2242,24 @@ return true;
 };
 const on=(sel,fn,ev="onclick")=>box.querySelectorAll(sel).forEach(x=>x[ev]=()=>fn(x));
 on("[data-make]",async()=>{
+const size=Number(box.querySelector("[data-size]").value)||names.length;
+if(size<names.length){alert(names.length+" teams are approved. Choose "+names.length+" or more in Total teams.");return;}
+if(size<2){alert("Choose Total teams first.");return;}
 if(d&&!confirm("Draw again? All current fixtures, dates and times will be replaced."))return;
 if(!await wipe())return;
-const groups=(isBad?HM.groups:makeGroups)(names),o=box.querySelector("[data-overs]");
+const entries=[...names,..."ABCDEFGHIJKLMNOPQRST".split("").map(x=>"Team "+x).filter(x=>!names.includes(x)).slice(0,size-names.length)];
+const groups=(isBad?HM.groups:makeGroups)(entries),o=box.querySelector("[data-overs]");
 await save(db.from("tournament_draws").upsert({tournament_id:id,overs:o?Number(o.value):20,groups,matches:(isBad?HM.build:build)(groups),published:false}));
 });
 if(!d)return;
 on("[data-overs]",x=>upd(id,{overs:Number(x.value)}),"onchange");
+on("[data-fill]",async()=>{
+const all=d.groups.flat(),waiting=names.filter(n=>!all.includes(n)).sort(()=>Math.random()-.5),map={};
+all.filter(n=>isDemo(n,names)).forEach(n=>{if(waiting.length)map[n]=waiting.pop();});
+const to=n=>map[n]||n;
+if(!confirm(Object.entries(map).map(([x,y])=>x+" \u2192 "+y).join("\n")+"\n\nPut these teams in?"))return;
+await upd(id,{groups:d.groups.map(g=>g.map(to)),matches:d.matches.map(m=>({...m,a:to(m.a),b:to(m.b)}))});
+});
 on("[data-publish]",()=>upd(id,{published:!d.published}));
 on("[data-remove]",async()=>{if(confirm("Delete this draw and all its fixtures?")&&await wipe())await save(db.from("tournament_draws").delete().eq("tournament_id",id));});
 on("[data-move]",async x=>{

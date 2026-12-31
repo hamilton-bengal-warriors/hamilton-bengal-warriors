@@ -1055,6 +1055,33 @@ document.getElementById("officials").style.display="";
 })();
 </script>
 <script>
+function stageTabs(matches,res,card){
+const names=["Group Stage","Pro / Social","Quarter-final","Semi-final","Final","Other"];
+const cat=s=>/^(Pro|Social) Group/.test(s)?1:s.startsWith("Group")?0:s.includes("Quarter")?2:s.includes("Semi")?3:s.endsWith("Final")?4:5;
+const groups=names.map((n,i)=>({n,list:matches.filter(m=>cat(m.stage)===i)})).filter(g=>g.list.length);
+if(!groups.length)return "";
+let on=groups.findIndex(g=>g.list.some(m=>!res[m.id]));
+if(on<0)on=groups.length-1;
+const look=a=>"padding:10px 14px;border-radius:20px;border:1px solid #f5c542;cursor:pointer;font-weight:bold;background:"+(a?"#f5c542":"transparent")+";color:"+(a?"#111":"#f5c542");
+return `<div data-stages><div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:12px 0">${groups.map((g,i)=>`<button type="button" data-tab="${i}" onclick="showStage(this)" style="${look(i===on)}">${g.n}</button>`).join("")}</div>${groups.map((g,i)=>`<div data-pane="${i}"${i===on?"":" hidden"}>${g.list.map(card).join("")}</div>`).join("")}</div>`;
+}
+function showStage(btn){
+const box=btn.closest("[data-stages]");
+box.querySelectorAll("[data-pane]").forEach(p=>p.hidden=p.dataset.pane!==btn.dataset.tab);
+box.querySelectorAll("[data-tab]").forEach(b=>{const a=b===btn;b.style.background=a?"#f5c542":"transparent";b.style.color=a?"#111":"#f5c542";});
+}
+function vsLabel(v){
+const pos=["Winner","Runner-up","3rd","4th","5th","6th","7th","8th"],full={QF:"Quarter-final ",SF:"Semi-final "};
+return String(v)
+.replace(/^([A-H])([1-8])$/,(x,g,n)=>"Group "+g+" "+pos[n-1])
+.replace(/^Winner (?:(Pro|Social) )?(QF|SF)(\d)$/,(x,d,s,n)=>"Winner of "+(d?d+" ":"")+full[s]+n)
+.replace(/^(Pro|Social) G(\d) #([1-8])$/,(x,d,g,n)=>d+" Group "+g+" "+pos[n-1])
+.replace(/^(Pro|Social) #(\d+)$/,"$1 Team $2");
+}
+function vsNote(m,z){
+if(vsLabel(m.a)===m.a&&vsLabel(m.b)===m.b)return "";
+return m.a===z.a&&m.b===z.b?"":vsLabel(m.a)+" vs "+vsLabel(m.b);
+}
 const HM={
 L:"ABCDEFGH",
 groups(names){
@@ -1179,8 +1206,8 @@ if(!tour)return;
 const logo=n=>(sq.data||[]).filter(s=>s.team_name===n&&s.tournament_id===x.tournament_id&&s.team_logo).map(s=>s.team_logo).pop()||"";
 const R=HM.resolve(x,(q.data||[]).filter(r=>r.tournament_id===x.tournament_id)),title=`<h3 style="margin-top:20px">${esc(tour.name)}</h3>`;
 const side=n=>`<div style="flex:1;min-width:0">${img(logo(n),56)}<br><b>${esc(n)}</b></div>`;
-const vs=m=>`<div style="${card}"><small>${esc(m.stage)}</small><div style="display:flex;align-items:center;gap:10px;margin:8px 0">${side(m.a)}<b style="color:#f5c542">VS</b>${side(m.b)}</div><small>${[m.date,m.time,m.venue].filter(Boolean).map(esc).join(" | ")}</small>${R.res[m.id]?`<br><b style="color:#6ee787">${esc(HM.result(R.res[m.id].data).text)}</b>`:""}</div>`;
-fx+=title+R.matches.map(vs).join("");
+const vs=m=>`<div style="${card}"><small>${esc(m.stage)}</small>${vsNote(x.matches.find(y=>y.id===m.id),m)?`<br><small style="color:#f5c542">${esc(vsNote(x.matches.find(y=>y.id===m.id),m))}</small>`:""}<div style="display:flex;align-items:center;gap:10px;margin:8px 0">${side(vsLabel(m.a))}<b style="color:#f5c542">VS</b>${side(vsLabel(m.b))}</div><small>${[m.date,m.time,m.venue].filter(Boolean).map(esc).join(" | ")}</small>${R.res[m.id]?`<br><b style="color:#6ee787">${esc(HM.result(R.res[m.id].data).text)}</b>`:""}</div>`;
+fx+=title+stageTabs(R.matches,R.res,vs);
 tb+=title+R.tables.map(g=>`<h4>${esc(g.label)}</h4><div style="overflow-x:auto"><table style="width:100%"><tr>${["Team","P","W","L","Game +/-","Point +/-","Pts"].map(h=>`<th>${h}</th>`).join("")}</tr>${g.rows.map(r=>`<tr><td>${img(logo(r.name),30)} ${esc(r.name)}</td>${[r.p,r.w,r.l,r.gd,r.pd,r.pts].map(c=>`<td>${c}</td>`).join("")}</tr>`).join("")}</table></div>`).join("");
 const played=R.matches.filter(m=>R.res[m.id]);
 if(!played.length)return;
