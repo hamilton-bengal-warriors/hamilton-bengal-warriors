@@ -1614,6 +1614,13 @@ return;
 
 }
 
+if(active==="teams"){
+const list=(await records("registrations")).filter(r=>r.status==="approved"&&matchesSport(r)&&notesOf(r).registration_type==="squad");
+$("sectionBody").innerHTML=list.map(r=>`<div class="record"><h3>${esc(r.team_name)}</h3><p>${esc(sportOf(r))}</p><ol>${(notesOf(r).players||[]).map(x=>`<li>${esc(x.name)}${x.is_captain?" ★":""}</li>`).join("")}</ol><button data-squad="${esc(r.id)}">Edit Squad</button></div>`).join("")||"<p>No approved squads yet.</p>";
+document.querySelectorAll("[data-squad]").forEach(x=>x.onclick=()=>{const r=list.find(y=>String(y.id)===x.dataset.squad);openSquad(r,notesOf(r));});
+return;
+}
+
 rows=await records(active);
 
 if(active==="tournaments"){
