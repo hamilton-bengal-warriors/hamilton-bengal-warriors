@@ -756,12 +756,10 @@ const img=(u,s)=>/^https:\/\//.test(u||"")?`<img src="${esc(u)}" alt="" style="w
 const tbl=(head,rows)=>`<div style="overflow-x:auto"><table style="width:100%"><tr>${head.map(h=>`<th>${h}</th>`).join("")}</tr>${rows.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join("")}</tr>`).join("")}</table></div>`;
 const who=p=>`<span style="white-space:nowrap">${img(p.photo,34)} ${esc(p.name)}</span>`;
 let fx="",tb="",rs="";
-const logo=(name,tid)=>{
-const r=(sq.data||[]).filter(x=>x.team_name===name&&(!x.tournament_id||x.tournament_id===tid)).pop();
-if(!r)return "";
-let n=r.notes||{};if(typeof n==="string"){try{n=JSON.parse(n)}catch{n={}}}
-return r.team_logo||n.team_logo||"";
-};
+const logo=(name,tid)=>(sq.data||[]).filter(x=>x.team_name===name&&(!x.tournament_id||x.tournament_id===tid)).map(x=>{
+let n=x.notes||{};if(typeof n==="string"){try{n=JSON.parse(n)}catch{n={}}}
+return x.team_logo||n.team_logo||"";
+}).filter(Boolean).pop()||"";
 const side=(name,tid)=>`<div style="flex:1;min-width:0">${img(logo(name,tid),64)}<br><b>${esc(name)}</b></div>`;
 d.data.forEach(x=>{
 const tour=t.data.find(y=>y.id===x.tournament_id);
