@@ -2232,7 +2232,7 @@ const all=d?d.groups.flat():[],demo=all.filter(n=>isDemo(n,names)),waiting=names
 h+=`<label>Total teams </label><select data-size>${sizes(all.length)}</select> `;
 if(!d)return h+'<button data-make>Make Draw</button></div>';
 h+=`<p class="small-note">${d.published?"Public":"Hidden"}</p><button data-publish>${d.published?"Hide":"Publish"}</button><button class="secondary" data-make>Draw Again</button><button class="danger" data-remove>Delete Draw</button>`;
-h+=`<details data-posters${(window.openPosters||=new Set()).has(t.id)?" open":""} style="margin:12px 0"><summary style="cursor:pointer;font-weight:bold;color:#f5c542">🖼️ Fixture Posters (Publish / Hide)</summary>${d.published?"":'<p class="small-note">The draw is hidden. Publish the draw too, or posters will not show on the website.</p>'}<div data-poster-list></div></details>`;
+h+=`<details data-posters${(window.openPosters||=new Set()).has(t.id)?" open":""} style="margin:12px 0"><summary style="cursor:pointer;font-weight:bold;color:#f5c542">🖼️ Fixture & Points Table Posters (Publish / Hide)</summary>${d.published?"":'<p class="small-note">The draw is hidden. Publish the draw too, or posters will not show on the website.</p>'}<div data-poster-list></div></details>`;
 if(demo.length)h+=`<p class="small-note">Empty places: ${demo.length} | Approved teams waiting: ${waiting.length}</p>`+(waiting.length?'<button data-fill>Put Approved Teams In</button>':"");
 const rows=e.data.filter(x=>x.tournament_id===t.id),K=bm?HM:fb?HF:HB,R=K.resolve(d,rows);
 const logo=(n,size)=>{const r=b.data.filter(x=>x.tournament_id===t.id&&x.team_name===n&&notesOf(x).registration_type==="squad").pop(),u=r?imgUrl(notesOf(r).team_logo):"";return u?`<img src="${u}" alt="" style="width:${size}px;height:${size}px;object-fit:cover;border-radius:50%;vertical-align:middle;background:#fff">`:"";};
@@ -2283,9 +2283,9 @@ const showPosters=async()=>{
 const host=panel.querySelector("[data-poster-list]");
 if(!panel.open||host.childElementCount)return;
 if(!window.HBWPoster?.fixture){host.innerHTML='<p class="muted">Upload the new squad-poster.js to see posters.</p>';return;}
-const items=HBWPoster.posterList(R.matches,info.result).map(p=>{
+const items=[...HBWPoster.posterList(R.matches,info.result),...HBWPoster.tables(info.sport,R)].map(p=>{
 const on=!!d.posters?.[p.key],wrap=document.createElement("div");
-wrap.innerHTML=`<h4>${esc(p.key)}: ${on?"🟢 Published":"⚪ Hidden"}</h4><button type="button">${on?"Hide":"Publish"}</button><div style="margin-top:8px"></div>`;
+wrap.innerHTML=`<h4>${esc(p.head?"Points Table, "+p.label:p.key)}: ${on?"🟢 Published":"⚪ Hidden"}</h4><button type="button">${on?"Hide":"Publish"}</button><div style="margin-top:8px"></div>`;
 wrap.querySelector("button").onclick=()=>{
 if(!("posters" in d)){alert("Please run the new SQL in Supabase first.");return;}
 upd(id,{posters:{...d.posters,[p.key]:!on}});
@@ -2293,7 +2293,7 @@ upd(id,{posters:{...d.posters,[p.key]:!on}});
 host.appendChild(wrap);
 return {p,slot:wrap.querySelector("div")};
 });
-for(const x of items)await HBWPoster.fixture(x.slot,info,x.p);
+for(const x of items)await (x.p.head?HBWPoster.table:HBWPoster.fixture)(x.slot,info,x.p);
 };
 on("[data-rposter]",async x=>{
 const slot=x.parentElement.querySelector("[data-rslot]");

@@ -270,6 +270,54 @@ y+=blockH(b);
 }
 footer(c,footY);
 }
+
+// ---------- points table posters ----------
+const signed=(v,d)=>(v>0?"+":"")+(d?v.toFixed(d):v);
+function tables(sport,R){
+return R.tables.map((g,i)=>{
+const label=g.label||"Group "+"ABCD"[i],rows=g.rows||g;
+const ms=R.matches.filter(m=>m.stage===label),done=ms.length>0&&ms.every(m=>R.res[m.id]);
+const head=sport==="cricket"?["P","W","L","T/NR","Pts","NRR"]:sport==="football"?["P","W","D","L","GF","GA","GD","Pts"]:["P","W","L","Game +/-","Point +/-","Pts"];
+const cells=r=>sport==="cricket"?[r.p,r.w,r.l,r.t,r.pts,signed(r.nrr,3)]:sport==="football"?[r.p,r.w,r.d,r.l,r.gf,r.ga,signed(r.gd),r.pts]:[r.p,r.w,r.l,signed(r.gd),signed(r.pd),r.pts];
+return {key:"Table:"+label,label,head,done,rows:rows.map((r,k)=>({name:r.name,cells:cells(r),q:done&&k<2}))};
+});
+}
+async function drawTable(canvas,o,t,scale){
+const W=1200,Sport=cap1(o.sport),label=o.label,ROW=78;
+const footY=Math.max(486+t.rows.length*ROW+80,900),H=footY+66;
+canvas.width=W*scale;canvas.height=H*scale;
+const c=canvas.getContext("2d");c.scale(scale,scale);
+const [bg,flag,logo,...imgs]=await Promise.all([BGS[o.sport]||BGS.cricket,FLAG,LOGO,...t.rows.map(r=>o.logo(r.name))].map(load));
+const {path,grad,panel,text}=tools(c);
+header(c,W,H,Sport,bg,logo,flag);
+c.fillStyle="#c0161e";[[128,174],[142,190],[1018,174],[1004,190]].forEach(([x,y])=>c.fillRect(x,y,66,8));
+text("🏆",262,182,62,GOLD);
+c.save();c.translate(656,180);c.transform(1,0,-.12,1,0,0);text(Sport.toUpperCase()+" POINTS TABLE",0,0,48,"#fff",670);c.restore();
+panel(296,222,602,48,24,grad(222,48,"#d2202a","#7a0a10"),3);
+text(o.tournament,597,247,28,"#fff",560);
+panel(274,300,652,112,28,grad(300,112,"#0b3f2a","#021b12"));
+text(t.label.toUpperCase(),600,358,58,GOLD,600);
+panel(40,434,1120,58+t.rows.length*ROW+14,22,"rgba(3,24,17,.96)",3);
+path(50,444,1100,46,12);c.fillStyle="#9d1119";c.fill();
+const wide=t.head.length>6?70:92,first=1140-t.head.length*wide;
+text("#",88,468,22,"#fff");text("TEAM",150,468,22,"#fff",200,"left");
+t.head.forEach((h,i)=>text(h,first+i*wide+wide/2,468,21,"#fff",wide-6));
+t.rows.forEach((r,k)=>{
+const y=498+k*ROW,mid=y+ROW/2;
+if(r.q){path(52,y+4,1096,ROW-8,14);c.fillStyle="rgba(34,197,94,.28)";c.fill();}
+c.fillStyle="rgba(255,255,255,.12)";c.fillRect(56,y+ROW-1,1088,1);
+text(k+1,88,mid,28,GOLD);
+c.save();c.beginPath();c.arc(152,mid,28,0,7);c.fillStyle="#fff";c.fill();c.clip();
+const i=imgs[k];
+if(i){const z=Math.min(50/i.width,50/i.height);c.drawImage(i,152-i.width*z/2,mid-i.height*z/2,i.width*z,i.height*z);}
+else text(String(label(r.name)).charAt(0).toUpperCase(),152,mid,28,RED);
+c.restore();
+text(label(r.name),196,mid,30,"#fff",first-206,"left");
+r.cells.forEach((v,i)=>text(v,first+i*wide+wide/2,mid,t.head[i]==="Pts"?32:26,t.head[i]==="Pts"?GOLD:"#fff",wide-6));
+});
+if(t.rows.some(r=>r.q))text("🟩 Qualified for the next round",600,footY-32,24,"#86efac");
+footer(c,footY);
+}
 // one-page A4 PDF holding the poster picture
 function pdf(jpeg,w,h){
 const parts=[],at=[];let size=0;
@@ -327,7 +375,8 @@ return {setTournament:v=>{s.tournament=v;return c.redraw();}};
 }
 const fixture=(parent,o,p)=>card(parent,o.tournament+" "+p.key,"Poster",()=>o.tournament+"-"+p.key,(cv,k)=>drawFixture(cv,o,p,k));
 const result=(parent,o,r)=>card(parent,o.tournament+" "+r.stage+" result","Result",()=>o.tournament+"-"+r.stage+"-"+o.label(r.data.teams[0].name)+"-v-"+o.label(r.data.teams[1].name),(cv,k)=>drawResult(cv,o,r,k));
-window.HBWPoster={mount,fixture,result,posterList};
+const table=(parent,o,t)=>card(parent,o.tournament+" "+t.label+" points table","Table",()=>o.tournament+"-"+t.label+"-points-table",(cv,k)=>drawTable(cv,o,t,k));
+window.HBWPoster={mount,fixture,result,table,tables,posterList};
 if(!SPORT)return;
 const box=document.getElementById("squad-container"),Sport=cap1(SPORT);
 try{
