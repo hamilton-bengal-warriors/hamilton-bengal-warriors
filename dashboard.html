@@ -1784,8 +1784,142 @@ return;
 }
 
 if(active==="fixtures"){
-const [a,b,c]=await Promise.all([db.from("tournaments").select("*").order("start_date"),db.from("registrations").select("*").eq("status","approved"),db.from("tournament_draws").select("*")]);
-for(const q of [a,b,c])if(q.error)throw q.error;
+const HB={
+balls:o=>{const [a,b]=String(o||0).split(".");return Number(a)*6+Number(b||0);},
+ov:n=>Math.floor(n/6)+(n%6?"."+n%6:""),
+inn:t=>({runs:t.bat.reduce((s,p)=>s+p.r,0)+t.wd+t.nb+t.b+t.lb,wk:t.bat.filter(p=>p.out!=="not out").length,balls:t.bowl.reduce((s,p)=>s+HB.balls(p.o),0)}),
+result(d){
+if(d.nr)return {winner:null,text:"No result"};
+const [x,y]=d.teams,a=HB.inn(x),b=HB.inn(y),pl=(n,w)=>n+" "+w+(n===1?"":"s");
+if(a.runs>b.runs)return {winner:x.name,text:x.name+" won by "+pl(a.runs-b.runs,"run")};
+if(b.runs>a.runs)return {winner:y.name,text:y.name+" won by "+pl(Math.max(10-b.wk,0),"wicket")};
+return {winner:d.tie||null,text:"Match tied"+(d.tie?" - "+d.tie+" won the tie-breaker":"")};
+},
+players(list){
+const m={};
+list.forEach(d=>d.teams.forEach((t,i)=>{
+const add=(p,team,pts,r,w)=>{const k=team+"|"+p.name,q=m[k]||(m[k]={name:p.name,photo:p.photo,team,pts:0,runs:0,wk:0});q.pts+=pts;q.runs+=r;q.wk+=w;};
+t.bat.forEach(p=>add(p,t.name,p.r,p.r,0));
+t.bowl.forEach(p=>add(p,d.teams[1-i].name,p.w*20,0,p.w));
+}));
+return Object.values(m);
+},
+best(list,winner){return HB.players(list).sort((a,b)=>b.pts-a.pts||(b.team===winner)-(a.team===winner))[0];},
+resolve(draw,rows){
+const slot={},res={},L="ABCD";
+const take=(m,a,b)=>{
+const r=rows.find(x=>x.match_id===m.id);
+if(!r)return null;
+const n=r.data.teams.map(t=>t.name);
+if(!((n[0]===a&&n[1]===b)||(n[0]===b&&n[1]===a)))return null;
+return res[m.id]=r;
+};
+const tables=draw.groups.map((g,i)=>{
+const T={};
+g.forEach(n=>T[n]={name:n,p:0,w:0,l:0,t:0,pts:0,rf:0,bf:0,ra:0,ba:0});
+const ms=draw.matches.filter(m=>m.stage==="Group "+L[i]);
+let done=0;
+ms.forEach(m=>{
+const r=take(m,m.a,m.b);
+if(!r||!T[m.a]||!T[m.b])return;
+done++;
+const d=r.data,o=HB.result(d);
+d.teams.forEach(t=>{const q=T[t.name];q.p++;if(!o.winner){q.t++;q.pts++;}else if(o.winner===t.name){q.w++;q.pts+=2;}else q.l++;});
+if(d.nr)return;
+d.teams.forEach((t,k)=>{
+const s=HB.inn(t),faced=t.allout?d.overs*6:s.balls,q=T[t.name],z=T[d.teams[1-k].name];
+q.rf+=s.runs;q.bf+=faced;z.ra+=s.runs;z.ba+=faced;
+});
+});
+const rowsOut=Object.values(T).map(q=>({...q,nrr:(q.bf?q.rf*6/q.bf:0)-(q.ba?q.ra*6/q.ba:0)})).sort((a,b)=>b.pts-a.pts||b.nrr-a.nrr);
+if(ms.length&&done===ms.length)rowsOut.forEach((q,k)=>slot[L[i]+(k+1)]=q.name);
+return rowsOut;
+});
+let champion=null;
+const matches=draw.matches.map(m=>{
+if(m.stage.startsWith("Group"))return m;
+const a=slot[m.a]||m.a,b=slot[m.b]||m.b,r=take(m,a,b);
+if(r){
+const w=HB.result(r.data).winner,code=m.stage.replace("Quarter-final ","QF").replace("Semi-final ","SF");
+if(w){slot["Winner "+code]=w;if(m.stage==="Final")champion=w;}
+}
+return {...m,a,b};
+});
+return {matches,res,tables,champion};
+}
+};
+const scoreForm=(t,d,m,regs,row)=>{
+const squad=n=>{const r=regs.filter(x=>x.tournament_id===t.id&&x.team_name===n&&notesOf(x).registration_type==="squad").pop();return r?notesOf(r):null;};
+const sq={[m.a]:squad(m.a),[m.b]:squad(m.b)};
+for(const n of [m.a,m.b])if(!sq[n]){alert("Approved full squad not found for "+n);return;}
+const old=row?.data,max={8:2,10:2,15:3,20:4},outs=["not out","bowled","caught","lbw","run out","stumped","hit wicket","other"];
+let first=old?old.teams[0].name:m.a,overs=old?old.overs:d.overs;
+const who=p=>`<div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">${imgUrl(p.photo)?`<img src="${imgUrl(p.photo)}" style="width:42px;height:42px;object-fit:cover;border-radius:50%">`:""}<b>${esc(p.name)}</b></div>`;
+const num=(k,label,v)=>`<label style="display:inline-block;margin-right:6px">${label}<br><input data-k="${k}" type="number" min="0" style="width:65px" value="${v??""}"></label>`;
+const draw=()=>{
+const names=[first,first===m.a?m.b:m.a];
+$("sectionBody").innerHTML=`<h3>${esc(m.stage)}: ${esc(m.a)} vs ${esc(m.b)}</h3>
+<label>Overs </label><select id="sOvers">${[8,10,15,20].map(o=>`<option${o===overs?" selected":""}>${o}</option>`).join("")}</select>
+<label> Batted first </label><select id="sFirst">${[m.a,m.b].map(n=>`<option${n===first?" selected":""}>${esc(n)}</option>`).join("")}</select>
+<p><label><input type="checkbox" id="sNr"${old?.nr?" checked":""}> No result (rain etc.)</label></p>
+<label>If tied, winner (knockout) </label><select id="sTie"><option value="">—</option>${[m.a,m.b].map(n=>`<option${old?.tie===n?" selected":""}>${esc(n)}</option>`).join("")}</select>`+
+names.map((n,i)=>{
+const o=old?.teams.find(x=>x.name===n),other=names[1-i],oo=o;
+return `<div data-inn="${i}" class="record"><h3>Innings ${i+1}: ${esc(n)} batting</h3>${(sq[n].players||[]).map((p,k)=>{const v=oo?.bat.find(x=>x.name===p.name);return `<div data-bat="${k}" style="border-top:1px solid #555;padding:8px 0">${who(p)}${num("r","Runs",v?.r)}${num("b","Balls",v?.b)}${num("f","4s",v?.f)}${num("s","6s",v?.s)}<label style="display:inline-block">Status<br><select data-k="out"><option value="">did not bat</option>${outs.map(x=>`<option${v?.out===x?" selected":""}>${x}</option>`).join("")}</select></label></div>`;}).join("")}
+<h3>Extras</h3>${num("wd","Wide",o?.wd)}${num("nb","No ball",o?.nb)}${num("by","Bye",o?.b)}${num("lb","Leg bye",o?.lb)}
+<p><label><input type="checkbox" data-allout${o?.allout?" checked":""}> All out</label></p>
+<h3>Bowling: ${esc(other)}</h3>${(sq[other].players||[]).map((p,k)=>{const v=o?.bowl.find(x=>x.name===p.name);return `<div data-bowl="${k}" style="border-top:1px solid #555;padding:8px 0">${who(p)}<label style="display:inline-block;margin-right:6px">Overs<br><input data-k="o" style="width:65px" placeholder="1.4" value="${esc(v?.o??"")}"></label>${num("m","Maiden",v?.m)}${num("r","Runs",v?.r)}${num("w","Wickets",v?.w)}</div>`;}).join("")}</div>`;
+}).join("")+`<div class="modal-actions"><button id="sSave">${row?.published?"Save Changes":"Save"}</button>${row?`<button id="sPub">${row.published?"Hide":"Publish"}</button><button class="danger" id="sDel">Delete Result</button>`:""}<button class="secondary" id="sBack">Back</button></div>`;
+window.scrollTo(0,0);
+$("sFirst").onchange=()=>{if(!confirm("Change batting order? Unsaved typing will be cleared.")){$("sFirst").value=first;return;}first=$("sFirst").value;draw();};
+$("sOvers").onchange=()=>overs=Number($("sOvers").value);
+$("sBack").onclick=()=>showSection();
+const done=async q=>{if(q.error){alert("Failed: "+q.error.message);return;}await showSection();};
+const where=q=>q.eq("tournament_id",t.id).eq("match_id",m.id);
+if(row){
+$("sPub").onclick=async()=>done(await where(db.from("match_results").update({published:!row.published})));
+$("sDel").onclick=async()=>{if(confirm("Delete this result?"))await done(await where(db.from("match_results").delete()));};
+}
+$("sSave").onclick=async()=>{
+const errors=[],val=(el,k)=>el.querySelector(`[data-k="${k}"]`).value.trim(),n=(el,k)=>{const x=Number(val(el,k)||0);if(!Number.isInteger(x)||x<0)errors.push("Use whole numbers only.");return x;};
+const nr=$("sNr").checked;
+const teams=names.map((name,i)=>{
+const box=document.querySelector(`[data-inn="${i}"]`),other=names[1-i],bat=[],bowl=[];
+box.querySelectorAll("[data-bat]").forEach(el=>{
+const p=sq[name].players[el.dataset.bat],v={name:p.name,photo:p.photo||"",r:n(el,"r"),b:n(el,"b"),f:n(el,"f"),s:n(el,"s"),out:val(el,"out")};
+if(!v.out&&(v.r||v.b||v.f||v.s))errors.push(p.name+": choose a status.");
+if(v.f*4+v.s*6>v.r)errors.push(p.name+": 4s and 6s are more than total runs.");
+if(v.out)bat.push(v);
+});
+box.querySelectorAll("[data-bowl]").forEach(el=>{
+const p=sq[other].players[el.dataset.bowl],o=val(el,"o"),v={name:p.name,photo:p.photo||"",o,m:n(el,"m"),r:n(el,"r"),w:n(el,"w")};
+if(!o){if(v.m||v.r||v.w)errors.push(p.name+": enter overs bowled.");return;}
+if(!/^\d+(\.[0-5])?$/.test(o))errors.push(p.name+": overs must look like 2 or 1.4");
+else if(HB.balls(o)>max[overs]*6)errors.push(p.name+": maximum "+max[overs]+" overs.");
+bowl.push(v);
+});
+const team={name,logo:sq[name].team_logo||"",wd:n(box,"wd"),nb:n(box,"nb"),b:n(box,"by"),lb:n(box,"lb"),allout:box.querySelector("[data-allout]").checked,bat,bowl};
+const s=HB.inn(team);
+if(s.balls>overs*6)errors.push(name+": more than "+overs+" overs.");
+if(s.wk>10)errors.push(name+": more than 10 wickets.");
+if(bowl.reduce((a,p)=>a+p.w,0)>bat.filter(p=>!["not out","run out"].includes(p.out)).length)errors.push(name+": bowler wickets are more than batters out (run out not counted).");
+if(!nr&&(!bat.length||!bowl.length))errors.push(name+": enter batting and bowling.");
+return team;
+});
+const data={overs,nr,tie:$("sTie").value,teams};
+const o=errors.length?null:HB.result(data);
+if(o&&!nr&&m.stage!=="Group A"&&!m.stage.startsWith("Group")&&!o.winner)errors.push("Knockout match tied: choose the winner.");
+if(errors.length){alert([...new Set(errors)].join("\n"));return;}
+if(!confirm(teams.map(x=>x.name+" "+HB.inn(x).runs+"/"+HB.inn(x).wk+" ("+HB.ov(HB.inn(x).balls)+")").join("\n")+"\n\n"+o.text+"\n\nSave?"))return;
+$("sSave").disabled=true;
+await done(await db.from("match_results").upsert({tournament_id:t.id,match_id:m.id,data,published:row?.published??false}));
+if($("sSave"))$("sSave").disabled=false;
+};
+};
+draw();
+};
+const [a,b,c,e]=await Promise.all([db.from("tournaments").select("*").order("start_date"),db.from("registrations").select("*").eq("status","approved"),db.from("tournament_draws").select("*"),db.from("match_results").select("*")]);
+for(const q of [a,b,c,e])if(q.error)throw q.error;
 const L="ABCD",uid=()=>Math.random().toString(36).slice(2,10);
 const tours=filter(a.data),teamsOf=id=>b.data.filter(r=>r.tournament_id===id&&notesOf(r).registration_type==="other").map(r=>r.team_name);
 const match=(stage,x,y)=>({id:uid(),stage,a:x,b:y,date:"",time:"",venue:""});
@@ -1825,27 +1959,42 @@ let h=`<div class="record" data-tour="${t.id}"><h3>${esc(t.name)}</h3><p class="
 if(cr)h+=`<label>Overs </label><select data-overs>${overs(d?d.overs:20)}</select> `;
 if(!d)return h+(names.length<2?'<p class="muted">At least 2 approved teams are needed for a draw.</p>':'<button data-make>Make Draw</button>')+"</div>";
 h+=`<p class="small-note">${d.published?"Public":"Hidden"}</p><button data-publish>${d.published?"Hide":"Publish"}</button><button class="secondary" data-make>Draw Again</button><button class="danger" data-remove>Delete Draw</button>`;
-h+=d.groups.map((g,i)=>`<h3>Group ${L[i]}</h3>`+g.map(n=>`<div style="margin:4px 0">${esc(n)}${d.groups.length>1?` <select data-move="${esc(n)}">${d.groups.map((_,k)=>`<option value="${k}"${k===i?" selected":""}>Group ${L[k]}</option>`).join("")}</select>`:""}</div>`).join("")).join("");
-h+="<h3>Fixtures</h3>"+d.matches.map((m,i)=>`<div data-match="${m.id}" style="border-top:1px solid #555;padding:10px 0"><b>${i+1}. ${esc(m.stage)}</b><br><select data-f="a">${opt(names,m.a)}</select> vs <select data-f="b">${opt(names,m.b)}</select><br><input type="date" data-f="date" value="${esc(m.date)}"> <input type="time" data-f="time" value="${esc(m.time)}"> <input data-f="venue" placeholder="Venue" value="${esc(m.venue)}"><br><button data-msave>Save</button><button class="danger" data-mdel>Delete</button></div>`).join("");
+const rows=e.data.filter(x=>x.tournament_id===t.id),R=HB.resolve(d,rows);
+const logo=(n,size)=>{const r=b.data.filter(x=>x.tournament_id===t.id&&x.team_name===n&&notesOf(x).registration_type==="squad").pop(),u=r?imgUrl(notesOf(r).team_logo):"";return u?`<img src="${u}" alt="" style="width:${size}px;height:${size}px;object-fit:cover;border-radius:50%;vertical-align:middle;background:#fff">`:"";};
+h+=d.groups.map((g,i)=>`<h3>Group ${L[i]}</h3>`+g.map(n=>`<div style="margin:6px 0">${logo(n,34)} ${esc(n)}${d.groups.length>1?` <select data-move="${esc(n)}">${d.groups.map((_,k)=>`<option value="${k}"${k===i?" selected":""}>Group ${L[k]}</option>`).join("")}</select>`:""}</div>`).join("")).join("");
+h+="<h3>Fixtures</h3>"+d.matches.map((m,i)=>`<div data-match="${m.id}" style="border-top:1px solid #555;padding:10px 0"><b>${i+1}. ${esc(m.stage)}</b><br>${(()=>{const z=R.matches.find(y=>y.id===m.id);return `<div style="margin:8px 0">${logo(z.a,44)} <b>${esc(z.a)}</b> &nbsp;vs&nbsp; ${logo(z.b,44)} <b>${esc(z.b)}</b></div>`;})()}<select data-f="a">${opt(names,m.a)}</select> vs <select data-f="b">${opt(names,m.b)}</select><br><input type="date" data-f="date" value="${esc(m.date)}"> <input type="time" data-f="time" value="${esc(m.time)}"> <input data-f="venue" placeholder="Venue" value="${esc(m.venue)}"><br>${cr?(()=>{const z=R.matches.find(y=>y.id===m.id),r=rows.find(y=>y.match_id===m.id);return `<p class="small-note">${r?(R.res[m.id]?esc(HB.result(r.data).text)+(r.published?" (Public)":" (Hidden)"):"Saved result does not match these teams"):esc(z.a)+" vs "+esc(z.b)}</p><button data-result>${r?"Edit Result":"Add Result"}</button>`;})():""}<button data-msave>Save</button><button class="danger" data-mdel>Delete</button></div>`).join("");
 return h+'<button data-add>+ Add Match</button></div>';
 }).join("")||'<p class="muted">No tournaments found.</p>';
 document.querySelectorAll("[data-tour]").forEach(box=>{
 const id=box.dataset.tour,d=c.data.find(x=>x.tournament_id===id),names=teamsOf(id);
+const rows=e.data.filter(x=>x.tournament_id===id);
+const wipe=async mid=>{
+const list=mid?rows.filter(r=>r.match_id===mid):rows;
+if(!list.length)return true;
+if(!confirm("WARNING: "+list.length+" saved result(s) will be permanently deleted. Continue?"))return false;
+let q=db.from("match_results").delete().eq("tournament_id",id);
+if(mid)q=q.eq("match_id",mid);
+const r=await q;
+if(r.error){alert("Failed: "+r.error.message);return false;}
+return true;
+};
 const on=(sel,fn,ev="onclick")=>box.querySelectorAll(sel).forEach(x=>x[ev]=()=>fn(x));
 on("[data-make]",async()=>{
 if(d&&!confirm("Draw again? All current fixtures, dates and times will be replaced."))return;
+if(!await wipe())return;
 const groups=makeGroups(names),o=box.querySelector("[data-overs]");
 await save(db.from("tournament_draws").upsert({tournament_id:id,overs:o?Number(o.value):20,groups,matches:build(groups),published:false}));
 });
 if(!d)return;
 on("[data-overs]",x=>upd(id,{overs:Number(x.value)}),"onchange");
 on("[data-publish]",()=>upd(id,{published:!d.published}));
-on("[data-remove]",async()=>{if(confirm("Delete this draw and all its fixtures?"))await save(db.from("tournament_draws").delete().eq("tournament_id",id));});
+on("[data-remove]",async()=>{if(confirm("Delete this draw and all its fixtures?")&&await wipe())await save(db.from("tournament_draws").delete().eq("tournament_id",id));});
 on("[data-move]",async x=>{
 if(!confirm("Move this team? Fixtures, dates and times will be made again.")){await showSection();return;}
 const groups=d.groups.map(g=>g.filter(n=>n!==x.dataset.move));
 groups[Number(x.value)].push(x.dataset.move);
 if(groups.some(g=>g.length<2)){alert("Each group needs at least 2 teams.");await showSection();return;}
+if(!await wipe()){await showSection();return;}
 await upd(id,{groups,matches:build(groups)});
 },"onchange");
 on("[data-msave]",async x=>{
@@ -1854,7 +2003,12 @@ row.querySelectorAll("[data-f]").forEach(f=>p[f.dataset.f]=f.value);
 if(p.a===p.b){alert("Choose two different teams.");return;}
 await upd(id,{matches:d.matches.map(m=>m.id===row.dataset.match?{...m,...p}:m)});
 });
-on("[data-mdel]",async x=>{if(confirm("Delete this match?"))await upd(id,{matches:d.matches.filter(m=>m.id!==x.closest("[data-match]").dataset.match)});});
+on("[data-mdel]",async x=>{if(confirm("Delete this match?")&&await wipe(x.closest("[data-match]").dataset.match))await upd(id,{matches:d.matches.filter(m=>m.id!==x.closest("[data-match]").dataset.match)});});
+on("[data-result]",x=>{
+const mid=x.closest("[data-match]").dataset.match,m=HB.resolve(d,rows).matches.find(y=>y.id===mid);
+if(!names.includes(m.a)||!names.includes(m.b)){alert("Teams are not decided yet. Save the earlier results first.");return;}
+scoreForm(a.data.find(y=>y.id===id),d,m,b.data,rows.find(r=>r.match_id===mid));
+});
 on("[data-add]",()=>upd(id,{matches:[...d.matches,match("Extra match",names[0]||"TBA",names[1]||"TBA")]}));
 });
 return;
