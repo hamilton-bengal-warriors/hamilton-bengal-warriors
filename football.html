@@ -600,6 +600,7 @@ const card="margin-top:12px;padding:12px;background:#25252e;border:1px solid #55
 const img=(u,s)=>/^https:\/\//.test(u||"")?`<img src="${esc(u)}" alt="" style="width:${s}px;height:${s}px;object-fit:cover;border-radius:50%;vertical-align:middle;background:#fff">`:"";
 const tbl=(head,rows)=>`<div style="overflow-x:auto"><table style="width:100%"><tr>${head.map(h=>`<th>${h}</th>`).join("")}</tr>${rows.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join("")}</tr>`).join("")}</table></div>`;
 const who=p=>`<span style="white-space:nowrap">${img(p.photo,34)} ${esc(p.name)}</span>`;
+const posterJobs=[];
 let fx="",tb="",rs="";
 const logo=(name,tid)=>(sq.data||[]).filter(x=>x.team_name===name&&(!x.tournament_id||x.tournament_id===tid)).map(x=>{
 let n=x.notes||{};if(typeof n==="string"){try{n=JSON.parse(n)}catch{n={}}}
@@ -610,6 +611,8 @@ d.data.forEach(x=>{
 const tour=t.data.find(y=>y.id===x.tournament_id);
 if(!tour)return;
 const rows=(q.data||[]).filter(r=>r.tournament_id===x.tournament_id),R=HF.resolve(x,rows),title=`<h3 style="margin-top:20px">${esc(tour.name)}</h3>`;
+if(x.posters)posterJobs.push({sport:"football",tournament:tour.name,published:x.posters,matches:R.matches,label:vsLabel,logo:n=>logo(n,x.tournament_id),
+note:m=>vsNote(x.matches.find(y=>y.id===m.id),m),result:m=>R.res[m.id]?HF.result(R.res[m.id].data):null});
 fx+=title+stageTabs(R.matches,R.res,m=>`<div style="${card};text-align:center"><small>${esc(m.stage)}</small>${vsNote(x.matches.find(y=>y.id===m.id),m)?`<br><small style="color:#f5c542">${esc(vsNote(x.matches.find(y=>y.id===m.id),m))}</small>`:""}<div style="display:flex;align-items:center;justify-content:center;gap:10px;margin:8px 0">${side(vsLabel(m.a),x.tournament_id)}<b style="color:#f5c542">VS</b>${side(vsLabel(m.b),x.tournament_id)}</div><small>${[m.date,m.time,m.venue].filter(Boolean).map(esc).join(" | ")}</small>${R.res[m.id]?`<br><b style="color:#6ee787">${esc(HF.result(R.res[m.id].data).text)}</b>`:""}</div>`);
 tb+=title+R.tables.map((g,i)=>`<h4>Group ${"ABCD"[i]}</h4>`+tbl(["Team","P","W","D","L","GF","GA","GD","Pts"],g.map(r=>[`<span style="white-space:nowrap">${img(logo(r.name,x.tournament_id),30)} ${esc(r.name)}</span>`,r.p,r.w,r.d,r.l,r.gf,r.ga,r.gd,r.pts]))).join("");
 const played=R.matches.filter(m=>R.res[m.id]);
@@ -626,6 +629,15 @@ return `<div style="${card};text-align:center"><p>${esc(m.stage)}</p><div style=
 });
 const put=(id,label,html)=>{const box=document.getElementById(id);if(!box||!html)return;const h=box.querySelector("h2");box.innerHTML=(h?h.outerHTML:`<h2>${label}</h2>`)+html;};
 put("fixtures","Fixtures",fx);put("table","Points Table",tb);put("results","Match Results",rs);
+if(window.HBWPoster){
+const host=document.getElementById("fixtures");
+for(const o of posterJobs){
+const list=HBWPoster.posterList(o.matches,o.result).filter(p=>o.published[p.key]);
+if(!list.length)continue;
+host.insertAdjacentHTML("beforeend",`<h3 style="margin:26px 0 12px;text-align:center">${esc(o.tournament)}: Posters</h3>`);
+for(const p of list)await HBWPoster.fixture(host,o,p);
+}
+}
 })();
 </script>
 </body>

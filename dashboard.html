@@ -2232,6 +2232,7 @@ const all=d?d.groups.flat():[],demo=all.filter(n=>isDemo(n,names)),waiting=names
 h+=`<label>Total teams </label><select data-size>${sizes(all.length)}</select> `;
 if(!d)return h+'<button data-make>Make Draw</button></div>';
 h+=`<p class="small-note">${d.published?"Public":"Hidden"}</p><button data-publish>${d.published?"Hide":"Publish"}</button><button class="secondary" data-make>Draw Again</button><button class="danger" data-remove>Delete Draw</button>`;
+h+=`<details data-posters${(window.openPosters||=new Set()).has(t.id)?" open":""} style="margin:12px 0"><summary style="cursor:pointer;font-weight:bold;color:#f5c542">🖼️ Fixture Posters (Publish / Hide)</summary>${d.published?"":'<p class="small-note">The draw is hidden. Publish the draw too, or posters will not show on the website.</p>'}<div data-poster-list></div></details>`;
 if(demo.length)h+=`<p class="small-note">Empty places: ${demo.length} | Approved teams waiting: ${waiting.length}</p>`+(waiting.length?'<button data-fill>Put Approved Teams In</button>':"");
 const rows=e.data.filter(x=>x.tournament_id===t.id),K=bm?HM:fb?HF:HB,R=K.resolve(d,rows);
 const logo=(n,size)=>{const r=b.data.filter(x=>x.tournament_id===t.id&&x.team_name===n&&notesOf(x).registration_type==="squad").pop(),u=r?imgUrl(notesOf(r).team_logo):"";return u?`<img src="${u}" alt="" style="width:${size}px;height:${size}px;object-fit:cover;border-radius:50%;vertical-align:middle;background:#fff">`:"";};
@@ -2261,7 +2262,7 @@ if(d&&!confirm("Draw again? All current fixtures, dates and times will be replac
 if(!await wipe())return;
 const entries=[...names,..."ABCDEFGHIJKLMNOPQRST".split("").map(x=>"Team "+x).filter(x=>!names.includes(x)).slice(0,size-names.length)];
 const groups=(isBad?HM.groups:makeGroups)(entries),o=box.querySelector("[data-overs]");
-await save(db.from("tournament_draws").upsert({tournament_id:id,overs:o?Number(o.value):20,groups,matches:(isBad?HM.build:build)(groups),published:false}));
+await save(db.from("tournament_draws").upsert({tournament_id:id,overs:o?Number(o.value):20,groups,matches:(isBad?HM.build:build)(groups),published:false,...(d&&"posters" in d?{posters:{}}:{})}));
 });
 if(!d)return;
 on("[data-overs]",x=>upd(id,{overs:Number(x.value)}),"onchange");
@@ -2273,6 +2274,29 @@ if(!confirm(Object.entries(map).map(([x,y])=>x+" \u2192 "+y).join("\n")+"\n\nPut
 await upd(id,{groups:d.groups.map(g=>g.map(to)),matches:d.matches.map(m=>({...m,a:to(m.a),b:to(m.b)}))});
 });
 on("[data-publish]",()=>upd(id,{published:!d.published}));
+const K=isBad?HM:String(a.data.find(y=>y.id===id).sport).toLowerCase()==="football"?HF:HB;
+const tour=a.data.find(y=>y.id===id),R=K.resolve(d,rows),panel=box.querySelector("[data-posters]");
+const info={sport:String(tour.sport).toLowerCase(),tournament:tour.name,label:vsLabel,
+logo:n=>{const r=b.data.filter(x=>x.tournament_id===id&&x.team_name===n&&notesOf(x).registration_type==="squad").pop();return r?notesOf(r).team_logo||"":"";},
+note:m=>vsNote(d.matches.find(y=>y.id===m.id),m),result:m=>R.res[m.id]?K.result(R.res[m.id].data):null};
+const showPosters=async()=>{
+const host=panel.querySelector("[data-poster-list]");
+if(!panel.open||host.childElementCount)return;
+if(!window.HBWPoster?.fixture){host.innerHTML='<p class="muted">Upload the new squad-poster.js to see posters.</p>';return;}
+const items=HBWPoster.posterList(R.matches,info.result).map(p=>{
+const on=!!d.posters?.[p.key],wrap=document.createElement("div");
+wrap.innerHTML=`<h4>${esc(p.key)}: ${on?"🟢 Published":"⚪ Hidden"}</h4><button type="button">${on?"Hide":"Publish"}</button><div style="margin-top:8px"></div>`;
+wrap.querySelector("button").onclick=()=>{
+if(!("posters" in d)){alert("Please run the new SQL in Supabase first.");return;}
+upd(id,{posters:{...d.posters,[p.key]:!on}});
+};
+host.appendChild(wrap);
+return {p,slot:wrap.querySelector("div")};
+});
+for(const x of items)await HBWPoster.fixture(x.slot,info,x.p);
+};
+panel.ontoggle=()=>{panel.open?openPosters.add(tour.id):openPosters.delete(tour.id);showPosters();};
+showPosters();
 on("[data-remove]",async()=>{if(confirm("Delete this draw and all its fixtures?")&&await wipe())await save(db.from("tournament_draws").delete().eq("tournament_id",id));});
 on("[data-move]",async x=>{
 if(!confirm("Move this team? Fixtures, dates and times will be made again.")){await showSection();return;}
