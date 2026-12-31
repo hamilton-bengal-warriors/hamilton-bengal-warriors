@@ -562,7 +562,7 @@ async function loadApprovedTeams(){
 
   }
 
-  approvedTeams = data || [];
+  approvedTeams = (data || []).map(t => ({...t, id:t.registration_id}));
 
   registeredTeam.innerHTML =
 
