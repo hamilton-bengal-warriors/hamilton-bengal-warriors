@@ -914,6 +914,101 @@ return list.length?`<h3 style="margin-top:20px">${type}</h3><div style="display:
 document.getElementById("officials").style.display="";
 })();
 </script>
+<script>
+const HF={
+goals:t=>t.players.reduce((s,p)=>s+p.g,0)+t.og,
+result(d){
+if(d.nr)return {winner:null,text:"No result"};
+const [x,y]=d.teams,a=HF.goals(x),b=HF.goals(y);
+if(a!==b){const w=a>b?x:y;return {winner:w.name,text:w.name+" won "+Math.max(a,b)+"-"+Math.min(a,b)};}
+return {winner:d.tie||null,text:"Draw "+a+"-"+b+(d.tie?" - "+d.tie+" won on penalties":"")};
+},
+best(list,winner){
+const m={};
+list.forEach(d=>d.teams.forEach(t=>t.players.forEach(p=>{const k=t.name+"|"+p.name,q=m[k]||(m[k]={name:p.name,photo:p.photo,team:t.name,g:0,a:0,pts:0});q.g+=p.g;q.a+=p.a;q.pts+=p.g*2+p.a;})));
+return Object.values(m).filter(p=>p.pts).sort((a,b)=>b.pts-a.pts||b.g-a.g||(b.team===winner)-(a.team===winner))[0];
+},
+resolve(draw,rows){
+const slot={},res={},L="ABCD";
+const take=(m,a,b)=>{
+const r=rows.find(x=>x.match_id===m.id);
+if(!r)return null;
+const n=r.data.teams.map(t=>t.name);
+if(!((n[0]===a&&n[1]===b)||(n[0]===b&&n[1]===a)))return null;
+return res[m.id]=r;
+};
+const tables=draw.groups.map((g,i)=>{
+const T={};
+g.forEach(n=>T[n]={name:n,p:0,w:0,d:0,l:0,gf:0,ga:0,pts:0});
+const ms=draw.matches.filter(m=>m.stage==="Group "+L[i]);
+let done=0;
+ms.forEach(m=>{
+const r=take(m,m.a,m.b);
+if(!r||!T[m.a]||!T[m.b])return;
+done++;
+const data=r.data;
+if(data.nr){data.teams.forEach(t=>{const q=T[t.name];q.p++;q.d++;q.pts++;});return;}
+data.teams.forEach((t,k)=>{
+const q=T[t.name],f=HF.goals(t),x=HF.goals(data.teams[1-k]);
+q.p++;q.gf+=f;q.ga+=x;
+if(f>x){q.w++;q.pts+=3;}else if(f===x){q.d++;q.pts++;}else q.l++;
+});
+});
+const out=Object.values(T).map(q=>({...q,gd:q.gf-q.ga})).sort((a,b)=>b.pts-a.pts||b.gd-a.gd||b.gf-a.gf);
+if(ms.length&&done===ms.length)out.forEach((q,k)=>slot[L[i]+(k+1)]=q.name);
+return out;
+});
+let champion=null;
+const matches=draw.matches.map(m=>{
+if(m.stage.startsWith("Group"))return m;
+const a=slot[m.a]||m.a,b=slot[m.b]||m.b,r=take(m,a,b);
+if(r){
+const w=HF.result(r.data).winner,code=m.stage.replace("Quarter-final ","QF").replace("Semi-final ","SF");
+if(w){slot["Winner "+code]=w;if(m.stage==="Final")champion=w;}
+}
+return {...m,a,b};
+});
+return {matches,res,tables,champion};
+}
+};
+(async()=>{
+if(!window.supabase)return;
+const db=window.supabase.createClient("https://zcmittelzvkgheruzuoj.supabase.co","sb_publishable_1-FLXWD_2rPjuDb_b2NSrw_jmtO6f9c");
+const [t,d,q,sq]=await Promise.all([db.from("tournaments").select("id,name").eq("sport","football"),db.from("tournament_draws").select("*").eq("published",true),db.from("match_results").select("*").eq("published",true),db.from("public_approved_squads").select("*")]);
+if(t.error||d.error)return;
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+const card="margin-top:12px;padding:12px;background:#25252e;border:1px solid #555;border-radius:10px;color:#fff";
+const img=(u,s)=>/^https:\/\//.test(u||"")?`<img src="${esc(u)}" alt="" style="width:${s}px;height:${s}px;object-fit:cover;border-radius:50%;vertical-align:middle;background:#fff">`:"";
+const tbl=(head,rows)=>`<div style="overflow-x:auto"><table style="width:100%"><tr>${head.map(h=>`<th>${h}</th>`).join("")}</tr>${rows.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join("")}</tr>`).join("")}</table></div>`;
+const who=p=>`<span style="white-space:nowrap">${img(p.photo,34)} ${esc(p.name)}</span>`;
+let fx="",tb="",rs="";
+const logo=(name,tid)=>(sq.data||[]).filter(x=>x.team_name===name&&(!x.tournament_id||x.tournament_id===tid)).map(x=>{
+let n=x.notes||{};if(typeof n==="string"){try{n=JSON.parse(n)}catch{n={}}}
+return x.team_logo||n.team_logo||"";
+}).filter(Boolean).pop()||"";
+const side=(name,tid)=>`<div style="flex:1;min-width:0">${img(logo(name,tid),64)}<br><b>${esc(name)}</b></div>`;
+d.data.forEach(x=>{
+const tour=t.data.find(y=>y.id===x.tournament_id);
+if(!tour)return;
+const rows=(q.data||[]).filter(r=>r.tournament_id===x.tournament_id),R=HF.resolve(x,rows),title=`<h3 style="margin-top:20px">${esc(tour.name)}</h3>`;
+fx+=title+R.matches.map(m=>`<div style="${card};text-align:center"><small>${esc(m.stage)}</small><div style="display:flex;align-items:center;justify-content:center;gap:10px;margin:8px 0">${side(m.a,x.tournament_id)}<b style="color:#f5c542">VS</b>${side(m.b,x.tournament_id)}</div><small>${[m.date,m.time,m.venue].filter(Boolean).map(esc).join(" | ")}</small>${R.res[m.id]?`<br><b style="color:#6ee787">${esc(HF.result(R.res[m.id].data).text)}</b>`:""}</div>`).join("");
+tb+=title+R.tables.map((g,i)=>`<h4>Group ${"ABCD"[i]}</h4>`+tbl(["Team","P","W","D","L","GF","GA","GD","Pts"],g.map(r=>[`<span style="white-space:nowrap">${img(logo(r.name,x.tournament_id),30)} ${esc(r.name)}</span>`,r.p,r.w,r.d,r.l,r.gf,r.ga,r.gd,r.pts]))).join("");
+const played=R.matches.filter(m=>R.res[m.id]);
+if(!played.length)return;
+rs+=title;
+if(R.champion){
+const s=HF.best(played.map(m=>R.res[m.id].data),R.champion);
+rs+=`<div style="${card};text-align:center;border-color:#f5c542"><h3>🏆 Champion: ${esc(R.champion)}</h3>${s?`<p>Player of the Tournament</p>${img(s.photo,90)}<p><b>${esc(s.name)}</b> (${esc(s.team)}) | ${s.g} goals, ${s.a} assists</p>`:""}</div>`;
+}
+rs+=played.map(m=>{
+const data=R.res[m.id].data,o=HF.result(data),mom=data.nr?null:HF.best([data],o.winner);
+return `<div style="${card};text-align:center"><p>${esc(m.stage)}</p><div style="display:flex;justify-content:space-around">${data.teams.map(k=>`<div style="flex:1;min-width:0">${img(k.logo,70)}<br><b>${esc(k.name)}</b><br><span style="font-size:2em;color:#f5c542">${data.nr?"-":HF.goals(k)}</span><br>${k.players.filter(v=>v.g).map(v=>`<div>⚽ ${who(v)}${v.g>1?" x"+v.g:""}</div>`).join("")}${k.og?`<small>Own goals: ${k.og}</small>`:""}</div>`).join("")}</div><h3 style="color:#6ee787">${esc(o.text)}</h3>${mom?`<div>${img(mom.photo,80)}<br>Man of the Match<br><b>${esc(mom.name)}</b> | ${mom.g} goals, ${mom.a} assists</div>`:""}</div>`;
+}).join("");
+});
+const put=(id,label,html)=>{const box=document.getElementById(id);if(!box||!html)return;const h=box.querySelector("h2");box.innerHTML=(h?h.outerHTML:`<h2>${label}</h2>`)+html;};
+put("fixtures","Fixtures",fx);put("table","Points Table",tb);put("results","Match Results",rs);
+})();
+</script>
 </body>
 
 </html>

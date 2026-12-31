@@ -1848,6 +1848,105 @@ return {...m,a,b};
 return {matches,res,tables,champion};
 }
 };
+const HF={
+goals:t=>t.players.reduce((s,p)=>s+p.g,0)+t.og,
+result(d){
+if(d.nr)return {winner:null,text:"No result"};
+const [x,y]=d.teams,a=HF.goals(x),b=HF.goals(y);
+if(a!==b){const w=a>b?x:y;return {winner:w.name,text:w.name+" won "+Math.max(a,b)+"-"+Math.min(a,b)};}
+return {winner:d.tie||null,text:"Draw "+a+"-"+b+(d.tie?" - "+d.tie+" won on penalties":"")};
+},
+best(list,winner){
+const m={};
+list.forEach(d=>d.teams.forEach(t=>t.players.forEach(p=>{const k=t.name+"|"+p.name,q=m[k]||(m[k]={name:p.name,photo:p.photo,team:t.name,g:0,a:0,pts:0});q.g+=p.g;q.a+=p.a;q.pts+=p.g*2+p.a;})));
+return Object.values(m).filter(p=>p.pts).sort((a,b)=>b.pts-a.pts||b.g-a.g||(b.team===winner)-(a.team===winner))[0];
+},
+resolve(draw,rows){
+const slot={},res={},L="ABCD";
+const take=(m,a,b)=>{
+const r=rows.find(x=>x.match_id===m.id);
+if(!r)return null;
+const n=r.data.teams.map(t=>t.name);
+if(!((n[0]===a&&n[1]===b)||(n[0]===b&&n[1]===a)))return null;
+return res[m.id]=r;
+};
+const tables=draw.groups.map((g,i)=>{
+const T={};
+g.forEach(n=>T[n]={name:n,p:0,w:0,d:0,l:0,gf:0,ga:0,pts:0});
+const ms=draw.matches.filter(m=>m.stage==="Group "+L[i]);
+let done=0;
+ms.forEach(m=>{
+const r=take(m,m.a,m.b);
+if(!r||!T[m.a]||!T[m.b])return;
+done++;
+const data=r.data;
+if(data.nr){data.teams.forEach(t=>{const q=T[t.name];q.p++;q.d++;q.pts++;});return;}
+data.teams.forEach((t,k)=>{
+const q=T[t.name],f=HF.goals(t),x=HF.goals(data.teams[1-k]);
+q.p++;q.gf+=f;q.ga+=x;
+if(f>x){q.w++;q.pts+=3;}else if(f===x){q.d++;q.pts++;}else q.l++;
+});
+});
+const out=Object.values(T).map(q=>({...q,gd:q.gf-q.ga})).sort((a,b)=>b.pts-a.pts||b.gd-a.gd||b.gf-a.gf);
+if(ms.length&&done===ms.length)out.forEach((q,k)=>slot[L[i]+(k+1)]=q.name);
+return out;
+});
+let champion=null;
+const matches=draw.matches.map(m=>{
+if(m.stage.startsWith("Group"))return m;
+const a=slot[m.a]||m.a,b=slot[m.b]||m.b,r=take(m,a,b);
+if(r){
+const w=HF.result(r.data).winner,code=m.stage.replace("Quarter-final ","QF").replace("Semi-final ","SF");
+if(w){slot["Winner "+code]=w;if(m.stage==="Final")champion=w;}
+}
+return {...m,a,b};
+});
+return {matches,res,tables,champion};
+}
+};
+const footForm=(t,d,m,regs,row)=>{
+const squad=n=>{const r=regs.filter(x=>x.tournament_id===t.id&&x.team_name===n&&notesOf(x).registration_type==="squad").pop();return r?notesOf(r):null;};
+const sq={[m.a]:squad(m.a),[m.b]:squad(m.b)};
+for(const n of [m.a,m.b])if(!sq[n]){alert("Approved full squad not found for "+n);return;}
+const old=row?.data,names=[m.a,m.b];
+const who=p=>`<div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">${imgUrl(p.photo)?`<img src="${imgUrl(p.photo)}" style="width:42px;height:42px;object-fit:cover;border-radius:50%">`:""}<b>${esc(p.name)}</b></div>`;
+const num=(k,label,v)=>`<label style="display:inline-block;margin-right:6px">${label}<br><input data-k="${k}" type="number" min="0" style="width:75px" value="${v??""}"></label>`;
+$("sectionBody").innerHTML=`<h3>${esc(m.stage)}: ${esc(m.a)} vs ${esc(m.b)}</h3>
+<p><label><input type="checkbox" id="sNr"${old?.nr?" checked":""}> No result (abandoned)</label></p>
+<label>If drawn, penalty winner (knockout) </label><select id="sTie"><option value="">—</option>${names.map(n=>`<option${old?.tie===n?" selected":""}>${esc(n)}</option>`).join("")}</select>`+
+names.map((n,i)=>{
+const o=old?.teams.find(x=>x.name===n);
+return `<div data-team="${i}" class="record"><h3>${esc(n)}</h3>${(sq[n].players||[]).map((p,k)=>{const v=o?.players.find(x=>x.name===p.name);return `<div data-p="${k}" style="border-top:1px solid #555;padding:8px 0">${who(p)}${num("g","Goals",v?.g)}${num("a","Assists",v?.a)}</div>`;}).join("")}<p>${num("og","Own goals by opponent",o?.og)}</p></div>`;
+}).join("")+`<div class="modal-actions"><button id="sSave">${row?.published?"Save Changes":"Save"}</button>${row?`<button id="sPub">${row.published?"Hide":"Publish"}</button><button class="danger" id="sDel">Delete Result</button>`:""}<button class="secondary" id="sBack">Back</button></div>`;
+window.scrollTo(0,0);
+$("sBack").onclick=()=>showSection();
+const done=async q=>{if(q.error){alert("Failed: "+q.error.message);return;}await showSection();};
+const where=q=>q.eq("tournament_id",t.id).eq("match_id",m.id);
+if(row){
+$("sPub").onclick=async()=>done(await where(db.from("match_results").update({published:!row.published})));
+$("sDel").onclick=async()=>{if(confirm("Delete this result?"))await done(await where(db.from("match_results").delete()));};
+}
+$("sSave").onclick=async()=>{
+let bad=false;
+const n=(el,k)=>{const x=Number(el.querySelector(`[data-k="${k}"]`).value||0);if(!Number.isInteger(x)||x<0)bad=true;return x;};
+const teams=names.map((name,i)=>{
+const box=document.querySelector(`[data-team="${i}"]`);
+const players=[...box.querySelectorAll("[data-p]")].map(el=>{const p=sq[name].players[el.dataset.p];return {name:p.name,photo:p.photo||"",g:n(el,"g"),a:n(el,"a")};});
+return {name,logo:sq[name].team_logo||"",og:n(box,"og"),players};
+});
+const data={sport:"football",nr:$("sNr").checked,tie:$("sTie").value,teams},o=HF.result(data);
+const errors=[];
+if(bad)errors.push("Use whole numbers only.");
+if(teams.some(x=>x.players.reduce((s,p)=>s+p.a,0)>x.players.reduce((s,p)=>s+p.g,0)))errors.push("Assists are more than goals.");
+if(!data.nr&&!m.stage.startsWith("Group")&&!o.winner)errors.push("Knockout match drawn: choose the penalty winner.");
+if(data.tie&&HF.goals(teams[0])!==HF.goals(teams[1]))data.tie="";
+if(errors.length){alert(errors.join("\n"));return;}
+if(!confirm(teams[0].name+" "+HF.goals(teams[0])+" - "+HF.goals(teams[1])+" "+teams[1].name+"\n\n"+HF.result(data).text+"\n\nSave?"))return;
+$("sSave").disabled=true;
+await done(await db.from("match_results").upsert({tournament_id:t.id,match_id:m.id,data,published:row?.published??false}));
+if($("sSave"))$("sSave").disabled=false;
+};
+};
 const scoreForm=(t,d,m,regs,row)=>{
 const squad=n=>{const r=regs.filter(x=>x.tournament_id===t.id&&x.team_name===n&&notesOf(x).registration_type==="squad").pop();return r?notesOf(r):null;};
 const sq={[m.a]:squad(m.a),[m.b]:squad(m.b)};
@@ -1954,15 +2053,15 @@ const upd=(id,p)=>save(db.from("tournament_draws").update(p).eq("tournament_id",
 const opt=(list,v)=>[...new Set([v,...list])].map(n=>`<option${n===v?" selected":""}>${esc(n)}</option>`).join("");
 const overs=v=>[8,10,15,20].map(o=>`<option value="${o}"${o===v?" selected":""}>${o} overs</option>`).join("");
 $("sectionBody").innerHTML=tours.map(t=>{
-const d=c.data.find(x=>x.tournament_id===t.id),names=teamsOf(t.id),cr=String(t.sport).toLowerCase()==="cricket";
+const d=c.data.find(x=>x.tournament_id===t.id),names=teamsOf(t.id),cr=String(t.sport).toLowerCase()==="cricket",fb=String(t.sport).toLowerCase()==="football";
 let h=`<div class="record" data-tour="${t.id}"><h3>${esc(t.name)}</h3><p class="small-note">${esc(String(t.sport).toUpperCase())} | Approved teams: ${names.length}</p>`;
 if(cr)h+=`<label>Overs </label><select data-overs>${overs(d?d.overs:20)}</select> `;
 if(!d)return h+(names.length<2?'<p class="muted">At least 2 approved teams are needed for a draw.</p>':'<button data-make>Make Draw</button>')+"</div>";
 h+=`<p class="small-note">${d.published?"Public":"Hidden"}</p><button data-publish>${d.published?"Hide":"Publish"}</button><button class="secondary" data-make>Draw Again</button><button class="danger" data-remove>Delete Draw</button>`;
-const rows=e.data.filter(x=>x.tournament_id===t.id),R=HB.resolve(d,rows);
+const rows=e.data.filter(x=>x.tournament_id===t.id),K=fb?HF:HB,R=K.resolve(d,rows);
 const logo=(n,size)=>{const r=b.data.filter(x=>x.tournament_id===t.id&&x.team_name===n&&notesOf(x).registration_type==="squad").pop(),u=r?imgUrl(notesOf(r).team_logo):"";return u?`<img src="${u}" alt="" style="width:${size}px;height:${size}px;object-fit:cover;border-radius:50%;vertical-align:middle;background:#fff">`:"";};
 h+=d.groups.map((g,i)=>`<h3>Group ${L[i]}</h3>`+g.map(n=>`<div style="margin:6px 0">${logo(n,34)} ${esc(n)}${d.groups.length>1?` <select data-move="${esc(n)}">${d.groups.map((_,k)=>`<option value="${k}"${k===i?" selected":""}>Group ${L[k]}</option>`).join("")}</select>`:""}</div>`).join("")).join("");
-h+="<h3>Fixtures</h3>"+d.matches.map((m,i)=>`<div data-match="${m.id}" style="border-top:1px solid #555;padding:10px 0"><b>${i+1}. ${esc(m.stage)}</b><br>${(()=>{const z=R.matches.find(y=>y.id===m.id);return `<div style="margin:8px 0">${logo(z.a,44)} <b>${esc(z.a)}</b> &nbsp;vs&nbsp; ${logo(z.b,44)} <b>${esc(z.b)}</b></div>`;})()}<select data-f="a">${opt(names,m.a)}</select> vs <select data-f="b">${opt(names,m.b)}</select><br><input type="date" data-f="date" value="${esc(m.date)}"> <input type="time" data-f="time" value="${esc(m.time)}"> <input data-f="venue" placeholder="Venue" value="${esc(m.venue)}"><br>${cr?(()=>{const z=R.matches.find(y=>y.id===m.id),r=rows.find(y=>y.match_id===m.id);return `<p class="small-note">${r?(R.res[m.id]?esc(HB.result(r.data).text)+(r.published?" (Public)":" (Hidden)"):"Saved result does not match these teams"):esc(z.a)+" vs "+esc(z.b)}</p><button data-result>${r?"Edit Result":"Add Result"}</button>`;})():""}<button data-msave>Save</button><button class="danger" data-mdel>Delete</button></div>`).join("");
+h+="<h3>Fixtures</h3>"+d.matches.map((m,i)=>`<div data-match="${m.id}" style="border-top:1px solid #555;padding:10px 0"><b>${i+1}. ${esc(m.stage)}</b><br>${(()=>{const z=R.matches.find(y=>y.id===m.id);return `<div style="margin:8px 0">${logo(z.a,44)} <b>${esc(z.a)}</b> &nbsp;vs&nbsp; ${logo(z.b,44)} <b>${esc(z.b)}</b></div>`;})()}<select data-f="a">${opt(names,m.a)}</select> vs <select data-f="b">${opt(names,m.b)}</select><br><input type="date" data-f="date" value="${esc(m.date)}"> <input type="time" data-f="time" value="${esc(m.time)}"> <input data-f="venue" placeholder="Venue" value="${esc(m.venue)}"><br>${cr||fb?(()=>{const z=R.matches.find(y=>y.id===m.id),r=rows.find(y=>y.match_id===m.id);return `<p class="small-note">${r?(R.res[m.id]?esc(K.result(r.data).text)+(r.published?" (Public)":" (Hidden)"):"Saved result does not match these teams"):esc(z.a)+" vs "+esc(z.b)}</p><button data-result>${r?"Edit Result":"Add Result"}</button>`;})():""}<button data-msave>Save</button><button class="danger" data-mdel>Delete</button></div>`).join("");
 return h+'<button data-add>+ Add Match</button></div>';
 }).join("")||'<p class="muted">No tournaments found.</p>';
 document.querySelectorAll("[data-tour]").forEach(box=>{
@@ -2005,9 +2104,9 @@ await upd(id,{matches:d.matches.map(m=>m.id===row.dataset.match?{...m,...p}:m)})
 });
 on("[data-mdel]",async x=>{if(confirm("Delete this match?")&&await wipe(x.closest("[data-match]").dataset.match))await upd(id,{matches:d.matches.filter(m=>m.id!==x.closest("[data-match]").dataset.match)});});
 on("[data-result]",x=>{
-const mid=x.closest("[data-match]").dataset.match,m=HB.resolve(d,rows).matches.find(y=>y.id===mid);
+const mid=x.closest("[data-match]").dataset.match,tour=a.data.find(y=>y.id===id),fb=String(tour.sport).toLowerCase()==="football",m=(fb?HF:HB).resolve(d,rows).matches.find(y=>y.id===mid);
 if(!names.includes(m.a)||!names.includes(m.b)){alert("Teams are not decided yet. Save the earlier results first.");return;}
-scoreForm(a.data.find(y=>y.id===id),d,m,b.data,rows.find(r=>r.match_id===mid));
+(fb?footForm:scoreForm)(tour,d,m,b.data,rows.find(r=>r.match_id===mid));
 });
 on("[data-add]",()=>upd(id,{matches:[...d.matches,match("Extra match",names[0]||"TBA",names[1]||"TBA")]}));
 });
