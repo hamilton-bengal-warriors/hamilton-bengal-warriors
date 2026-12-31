@@ -1054,6 +1054,142 @@ return list.length?`<h3 style="margin-top:20px">${type}</h3><div style="display:
 document.getElementById("officials").style.display="";
 })();
 </script>
+<script>
+const HM={
+L:"ABCDEFGH",
+groups(names){
+const s=[...names];
+for(let i=s.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[s[i],s[j]]=[s[j],s[i]];}
+const g=Array.from({length:Math.min(8,Math.max(1,Math.floor(s.length/4)))},()=>[]);
+s.forEach((n,i)=>g[i%g.length].push(n));
+return g;
+},
+build(groups){
+let id=0;const stamp=Date.now().toString(36);
+const match=(stage,a,b)=>({id:stamp+"-"+(id++),stage,a,b,date:"",time:"",venue:""});
+const rounds=sets=>{
+const per=sets.map(([stage,list])=>{
+const t=list.length%2?[...list,null]:[...list],out=[];
+for(let r=0;r<t.length-1;r++){
+for(let k=0;k<t.length/2;k++){const x=t[k],y=t[t.length-1-k];if(x&&y)out.push(match(stage,x,y));}
+t.splice(1,0,t.pop());
+}
+return out;
+});
+const m=[];
+for(let i=0;per.some(p=>i<p.length);i++)per.forEach(p=>{if(p[i])m.push(p[i]);});
+return m;
+};
+const m=rounds(groups.map((g,i)=>["Group "+HM.L[i],g]));
+const n=groups.reduce((s,g)=>s+g.length,0);
+if(n<8){m.push(match("Final","A1","A2"));return m;}
+const half=Math.ceil(n/2),div={Pro:[[],[]],Social:[[],[]]};
+if(n%4===0||groups.every(g=>g.length===groups[0].length&&g.length%2===0)){
+const top=groups[0].length/2;
+groups.forEach((g,i)=>g.forEach((_,k)=>div[k<top?"Pro":"Social"][(i+k)%2].push(HM.L[i]+(k+1))));
+}else{
+for(let k=0;k<n;k++){const pro=k<half,x=pro?k:k-half;div[pro?"Pro":"Social"][x%2].push((pro?"Pro #":"Social #")+(x+1));}
+}
+m.push(...rounds(Object.entries(div).flatMap(([d,gs])=>gs.map((list,i)=>[d+" Group "+(i+1),list]))));
+for(const d of ["Pro","Social"])m.push(match(d+" Semi-final 1",d+" G1 #1",d+" G2 #2"),match(d+" Semi-final 2",d+" G2 #1",d+" G1 #2"));
+for(const d of ["Pro","Social"])m.push(match(d+" Final","Winner "+d+" SF1","Winner "+d+" SF2"));
+return m;
+},
+games(a,b){
+let x=0,y=0;
+a.scores.forEach((v,i)=>{if(v>b.scores[i])x++;else y++;});
+return [x,y];
+},
+result(d){
+const [a,b]=d.teams,[x,y]=HM.games(a,b),w=x>y?a:b;
+const list=a.scores.map((v,i)=>v+"-"+b.scores[i]).join(", ");
+return {winner:x===y?null:w.name,text:w.name+" won "+(a.scores.length>1?Math.max(x,y)+"-"+Math.min(x,y)+" ":"")+"("+list+")"};
+},
+resolve(draw,rows){
+const slot={},res={},tables=[];
+const name=v=>slot[v]||v;
+const take=m=>{
+const r=rows.find(x=>x.match_id===m.id);
+if(!r)return null;
+const n=r.data.teams.map(t=>t.name),a=name(m.a),b=name(m.b);
+if(!((n[0]===a&&n[1]===b)||(n[0]===b&&n[1]===a)))return null;
+return res[m.id]=r;
+};
+const table=(label,teams,ms)=>{
+const T={};
+teams.forEach(n=>T[n]={name:name(n),p:0,w:0,l:0,gd:0,pd:0});
+let done=0;
+ms.forEach(m=>{
+const r=take(m),x=T[m.a],y=T[m.b];
+if(!r||!x||!y)return;
+done++;
+const d=r.data,o=HM.result(d);
+d.teams.forEach((t,k)=>{
+const q=x.name===t.name?x:y,opp=d.teams[1-k],g=HM.games(t,opp);
+q.p++;q.gd+=g[0]-g[1];
+t.scores.forEach((v,i)=>q.pd+=v-opp.scores[i]);
+if(o.winner===t.name)q.w++;else q.l++;
+});
+});
+const out=Object.values(T).map(q=>({...q,pts:q.w*2})).sort((a,b)=>b.pts-a.pts||b.gd-a.gd||b.pd-a.pd);
+tables.push({label,rows:out});
+return {out,complete:ms.length>0&&done===ms.length};
+};
+const stage=s=>draw.matches.filter(m=>m.stage===s);
+const first=draw.groups.map((g,i)=>table("Group "+HM.L[i],g,stage("Group "+HM.L[i])));
+first.forEach((t,i)=>{if(t.complete)t.out.forEach((q,k)=>slot[HM.L[i]+(k+1)]=q.name);});
+if(first.every(t=>t.complete)){
+const all=first.flatMap(t=>t.out.map((q,k)=>({...q,k}))).sort((a,b)=>a.k-b.k||b.w/b.p-a.w/a.p||b.gd-a.gd||b.pd-a.pd);
+const half=Math.ceil(all.length/2);
+all.forEach((q,i)=>slot[i<half?"Pro #"+(i+1):"Social #"+(i-half+1)]=q.name);
+}
+for(const d of ["Pro","Social"])for(const n of [1,2]){
+const label=d+" Group "+n,ms=stage(label);
+if(!ms.length)continue;
+const t=table(label,[...new Set(ms.flatMap(m=>[m.a,m.b]))],ms);
+if(t.complete)t.out.forEach((q,k)=>slot[d+" G"+n+" #"+(k+1)]=q.name);
+}
+const champions=[];
+const matches=draw.matches.map(m=>{
+const out={...m,a:name(m.a),b:name(m.b)};
+if(!m.stage.includes("Group")){
+const r=take(m);
+if(r){
+const w=HM.result(r.data).winner,code=m.stage.replace("Semi-final ","SF");
+if(w){slot["Winner "+code]=w;if(m.stage.endsWith("Final")&&!m.stage.includes("Semi"))champions.push([m.stage.replace("Final","Champion"),w]);}
+}
+}
+return out;
+});
+return {matches,res,tables,champions};
+}
+};
+(async()=>{
+if(!window.supabase)return;
+const db=window.supabase.createClient("https://zcmittelzvkgheruzuoj.supabase.co","sb_publishable_1-FLXWD_2rPjuDb_b2NSrw_jmtO6f9c");
+const [t,d,q,sq]=await Promise.all([db.from("tournaments").select("id,name").eq("sport","badminton"),db.from("tournament_draws").select("*").eq("published",true),db.from("match_results").select("*").eq("published",true),db.from("public_approved_squads").select("*")]);
+if(t.error||d.error)return;
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+const card="margin-top:12px;padding:12px;background:#25252e;border:1px solid #555;border-radius:10px;color:#fff;text-align:center";
+const img=(u,s)=>/^https:\/\//.test(u||"")?`<img src="${esc(u)}" alt="" style="width:${s}px;height:${s}px;object-fit:cover;border-radius:50%;vertical-align:middle;background:#fff">`:"";
+let fx="",tb="",rs="";
+d.data.forEach(x=>{
+const tour=t.data.find(y=>y.id===x.tournament_id);
+if(!tour)return;
+const logo=n=>(sq.data||[]).filter(s=>s.team_name===n&&s.tournament_id===x.tournament_id&&s.team_logo).map(s=>s.team_logo).pop()||"";
+const R=HM.resolve(x,(q.data||[]).filter(r=>r.tournament_id===x.tournament_id)),title=`<h3 style="margin-top:20px">${esc(tour.name)}</h3>`;
+const side=n=>`<div style="flex:1;min-width:0">${img(logo(n),56)}<br><b>${esc(n)}</b></div>`;
+const vs=m=>`<div style="${card}"><small>${esc(m.stage)}</small><div style="display:flex;align-items:center;gap:10px;margin:8px 0">${side(m.a)}<b style="color:#f5c542">VS</b>${side(m.b)}</div><small>${[m.date,m.time,m.venue].filter(Boolean).map(esc).join(" | ")}</small>${R.res[m.id]?`<br><b style="color:#6ee787">${esc(HM.result(R.res[m.id].data).text)}</b>`:""}</div>`;
+fx+=title+R.matches.map(vs).join("");
+tb+=title+R.tables.map(g=>`<h4>${esc(g.label)}</h4><div style="overflow-x:auto"><table style="width:100%"><tr>${["Team","P","W","L","Game +/-","Point +/-","Pts"].map(h=>`<th>${h}</th>`).join("")}</tr>${g.rows.map(r=>`<tr><td>${img(logo(r.name),30)} ${esc(r.name)}</td>${[r.p,r.w,r.l,r.gd,r.pd,r.pts].map(c=>`<td>${c}</td>`).join("")}</tr>`).join("")}</table></div>`).join("");
+const played=R.matches.filter(m=>R.res[m.id]);
+if(!played.length)return;
+rs+=title+R.champions.map(c=>`<div style="${card};border-color:#f5c542">${img(logo(c[1]),80)}<h3>🏆 ${esc(c[0])}: ${esc(c[1])}</h3></div>`).join("")+played.map(vs).join("");
+});
+const put=(id,label,html)=>{const box=document.getElementById(id);if(!box||!html)return;const h=box.querySelector("h2");box.innerHTML=(h?h.outerHTML:`<h2>${label}</h2>`)+html;};
+put("fixtures","Fixtures",fx);put("table","Points Table",tb);put("results","Match Results",rs);
+})();
+</script>
 </body>
 
 </html>

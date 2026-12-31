@@ -1947,6 +1947,152 @@ await done(await db.from("match_results").upsert({tournament_id:t.id,match_id:m.
 if($("sSave"))$("sSave").disabled=false;
 };
 };
+const HM={
+L:"ABCDEFGH",
+groups(names){
+const s=[...names];
+for(let i=s.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[s[i],s[j]]=[s[j],s[i]];}
+const g=Array.from({length:Math.min(8,Math.max(1,Math.floor(s.length/4)))},()=>[]);
+s.forEach((n,i)=>g[i%g.length].push(n));
+return g;
+},
+build(groups){
+let id=0;const stamp=Date.now().toString(36);
+const match=(stage,a,b)=>({id:stamp+"-"+(id++),stage,a,b,date:"",time:"",venue:""});
+const rounds=sets=>{
+const per=sets.map(([stage,list])=>{
+const t=list.length%2?[...list,null]:[...list],out=[];
+for(let r=0;r<t.length-1;r++){
+for(let k=0;k<t.length/2;k++){const x=t[k],y=t[t.length-1-k];if(x&&y)out.push(match(stage,x,y));}
+t.splice(1,0,t.pop());
+}
+return out;
+});
+const m=[];
+for(let i=0;per.some(p=>i<p.length);i++)per.forEach(p=>{if(p[i])m.push(p[i]);});
+return m;
+};
+const m=rounds(groups.map((g,i)=>["Group "+HM.L[i],g]));
+const n=groups.reduce((s,g)=>s+g.length,0);
+if(n<8){m.push(match("Final","A1","A2"));return m;}
+const half=Math.ceil(n/2),div={Pro:[[],[]],Social:[[],[]]};
+if(n%4===0||groups.every(g=>g.length===groups[0].length&&g.length%2===0)){
+const top=groups[0].length/2;
+groups.forEach((g,i)=>g.forEach((_,k)=>div[k<top?"Pro":"Social"][(i+k)%2].push(HM.L[i]+(k+1))));
+}else{
+for(let k=0;k<n;k++){const pro=k<half,x=pro?k:k-half;div[pro?"Pro":"Social"][x%2].push((pro?"Pro #":"Social #")+(x+1));}
+}
+m.push(...rounds(Object.entries(div).flatMap(([d,gs])=>gs.map((list,i)=>[d+" Group "+(i+1),list]))));
+for(const d of ["Pro","Social"])m.push(match(d+" Semi-final 1",d+" G1 #1",d+" G2 #2"),match(d+" Semi-final 2",d+" G2 #1",d+" G1 #2"));
+for(const d of ["Pro","Social"])m.push(match(d+" Final","Winner "+d+" SF1","Winner "+d+" SF2"));
+return m;
+},
+games(a,b){
+let x=0,y=0;
+a.scores.forEach((v,i)=>{if(v>b.scores[i])x++;else y++;});
+return [x,y];
+},
+result(d){
+const [a,b]=d.teams,[x,y]=HM.games(a,b),w=x>y?a:b;
+const list=a.scores.map((v,i)=>v+"-"+b.scores[i]).join(", ");
+return {winner:x===y?null:w.name,text:w.name+" won "+(a.scores.length>1?Math.max(x,y)+"-"+Math.min(x,y)+" ":"")+"("+list+")"};
+},
+resolve(draw,rows){
+const slot={},res={},tables=[];
+const name=v=>slot[v]||v;
+const take=m=>{
+const r=rows.find(x=>x.match_id===m.id);
+if(!r)return null;
+const n=r.data.teams.map(t=>t.name),a=name(m.a),b=name(m.b);
+if(!((n[0]===a&&n[1]===b)||(n[0]===b&&n[1]===a)))return null;
+return res[m.id]=r;
+};
+const table=(label,teams,ms)=>{
+const T={};
+teams.forEach(n=>T[n]={name:name(n),p:0,w:0,l:0,gd:0,pd:0});
+let done=0;
+ms.forEach(m=>{
+const r=take(m),x=T[m.a],y=T[m.b];
+if(!r||!x||!y)return;
+done++;
+const d=r.data,o=HM.result(d);
+d.teams.forEach((t,k)=>{
+const q=x.name===t.name?x:y,opp=d.teams[1-k],g=HM.games(t,opp);
+q.p++;q.gd+=g[0]-g[1];
+t.scores.forEach((v,i)=>q.pd+=v-opp.scores[i]);
+if(o.winner===t.name)q.w++;else q.l++;
+});
+});
+const out=Object.values(T).map(q=>({...q,pts:q.w*2})).sort((a,b)=>b.pts-a.pts||b.gd-a.gd||b.pd-a.pd);
+tables.push({label,rows:out});
+return {out,complete:ms.length>0&&done===ms.length};
+};
+const stage=s=>draw.matches.filter(m=>m.stage===s);
+const first=draw.groups.map((g,i)=>table("Group "+HM.L[i],g,stage("Group "+HM.L[i])));
+first.forEach((t,i)=>{if(t.complete)t.out.forEach((q,k)=>slot[HM.L[i]+(k+1)]=q.name);});
+if(first.every(t=>t.complete)){
+const all=first.flatMap(t=>t.out.map((q,k)=>({...q,k}))).sort((a,b)=>a.k-b.k||b.w/b.p-a.w/a.p||b.gd-a.gd||b.pd-a.pd);
+const half=Math.ceil(all.length/2);
+all.forEach((q,i)=>slot[i<half?"Pro #"+(i+1):"Social #"+(i-half+1)]=q.name);
+}
+for(const d of ["Pro","Social"])for(const n of [1,2]){
+const label=d+" Group "+n,ms=stage(label);
+if(!ms.length)continue;
+const t=table(label,[...new Set(ms.flatMap(m=>[m.a,m.b]))],ms);
+if(t.complete)t.out.forEach((q,k)=>slot[d+" G"+n+" #"+(k+1)]=q.name);
+}
+const champions=[];
+const matches=draw.matches.map(m=>{
+const out={...m,a:name(m.a),b:name(m.b)};
+if(!m.stage.includes("Group")){
+const r=take(m);
+if(r){
+const w=HM.result(r.data).winner,code=m.stage.replace("Semi-final ","SF");
+if(w){slot["Winner "+code]=w;if(m.stage.endsWith("Final")&&!m.stage.includes("Semi"))champions.push([m.stage.replace("Final","Champion"),w]);}
+}
+}
+return out;
+});
+return {matches,res,tables,champions};
+}
+};
+const badForm=(t,d,m,regs,row)=>{
+const logo=n=>{const r=regs.filter(x=>x.tournament_id===t.id&&x.team_name===n&&notesOf(x).registration_type==="squad").pop();return r?notesOf(r).team_logo||"":"";};
+const old=row?.data,names=[m.a,m.b],ko=!m.stage.includes("Group"),games=ko?3:1;
+$("sectionBody").innerHTML=`<h3>${esc(m.stage)}: ${esc(m.a)} vs ${esc(m.b)}</h3><p class="small-note">${ko?"Best of 3 games. Leave game 3 empty if not played.":"One game."}</p>`+
+Array.from({length:games},(_,i)=>`<div class="record"><h3>Game ${i+1}</h3>${names.map((n,k)=>`<label style="display:inline-block;margin-right:12px">${esc(n)}<br><input data-g="${i}" data-t="${k}" type="number" min="0" style="width:90px" value="${old?.teams.find(x=>x.name===n)?.scores[i]??""}"></label>`).join("")}</div>`).join("")+
+`<div class="modal-actions"><button id="sSave">${row?.published?"Save Changes":"Save"}</button>${row?`<button id="sPub">${row.published?"Hide":"Publish"}</button><button class="danger" id="sDel">Delete Result</button>`:""}<button class="secondary" id="sBack">Back</button></div>`;
+window.scrollTo(0,0);
+$("sBack").onclick=()=>showSection();
+const done=async q=>{if(q.error){alert("Failed: "+q.error.message);return;}await showSection();};
+const where=q=>q.eq("tournament_id",t.id).eq("match_id",m.id);
+if(row){
+$("sPub").onclick=async()=>done(await where(db.from("match_results").update({published:!row.published})));
+$("sDel").onclick=async()=>{if(confirm("Delete this result?"))await done(await where(db.from("match_results").delete()));};
+}
+$("sSave").onclick=async()=>{
+const teams=names.map(name=>({name,logo:logo(name),scores:[]}));
+let error="";
+for(let i=0;i<games;i++){
+const v=[0,1].map(k=>document.querySelector(`[data-g="${i}"][data-t="${k}"]`).value.trim());
+if(!v[0]&&!v[1])continue;
+const n=v.map(Number);
+if(!v[0]||!v[1]||n.some(x=>!Number.isInteger(x)||x<0)||n[0]===n[1]){error="Game "+(i+1)+": enter two different whole numbers.";break;}
+teams.forEach((x,k)=>x.scores.push(n[k]));
+}
+const data={sport:"badminton",teams};
+if(!error){
+const g=HM.games(teams[0],teams[1]),played=teams[0].scores.length;
+if(!played)error="Enter the score.";
+else if(ko&&(Math.max(...g)!==2||(played===3&&(teams[0].scores[0]>teams[1].scores[0])===(teams[0].scores[1]>teams[1].scores[1]))))error="Best of 3: one team must win 2 games, and game 3 is only played at 1-1.";
+}
+if(error){alert(error);return;}
+if(!confirm(HM.result(data).text+"\n\nSave?"))return;
+$("sSave").disabled=true;
+await done(await db.from("match_results").upsert({tournament_id:t.id,match_id:m.id,data,published:row?.published??false}));
+if($("sSave"))$("sSave").disabled=false;
+};
+};
 const scoreForm=(t,d,m,regs,row)=>{
 const squad=n=>{const r=regs.filter(x=>x.tournament_id===t.id&&x.team_name===n&&notesOf(x).registration_type==="squad").pop();return r?notesOf(r):null;};
 const sq={[m.a]:squad(m.a),[m.b]:squad(m.b)};
@@ -2019,7 +2165,7 @@ draw();
 };
 const [a,b,c,e]=await Promise.all([db.from("tournaments").select("*").order("start_date"),db.from("registrations").select("*").eq("status","approved"),db.from("tournament_draws").select("*"),db.from("match_results").select("*")]);
 for(const q of [a,b,c,e])if(q.error)throw q.error;
-const L="ABCD",uid=()=>Math.random().toString(36).slice(2,10);
+const L="ABCDEFGH",uid=()=>Math.random().toString(36).slice(2,10);
 const tours=filter(a.data),teamsOf=id=>b.data.filter(r=>r.tournament_id===id&&notesOf(r).registration_type==="other").map(r=>r.team_name);
 const match=(stage,x,y)=>({id:uid(),stage,a:x,b:y,date:"",time:"",venue:""});
 const build=groups=>{
@@ -2053,19 +2199,19 @@ const upd=(id,p)=>save(db.from("tournament_draws").update(p).eq("tournament_id",
 const opt=(list,v)=>[...new Set([v,...list])].map(n=>`<option${n===v?" selected":""}>${esc(n)}</option>`).join("");
 const overs=v=>[8,10,15,20].map(o=>`<option value="${o}"${o===v?" selected":""}>${o} overs</option>`).join("");
 $("sectionBody").innerHTML=tours.map(t=>{
-const d=c.data.find(x=>x.tournament_id===t.id),names=teamsOf(t.id),cr=String(t.sport).toLowerCase()==="cricket",fb=String(t.sport).toLowerCase()==="football";
+const d=c.data.find(x=>x.tournament_id===t.id),names=teamsOf(t.id),cr=String(t.sport).toLowerCase()==="cricket",fb=String(t.sport).toLowerCase()==="football",bm=String(t.sport).toLowerCase()==="badminton";
 let h=`<div class="record" data-tour="${t.id}"><h3>${esc(t.name)}</h3><p class="small-note">${esc(String(t.sport).toUpperCase())} | Approved teams: ${names.length}</p>`;
 if(cr)h+=`<label>Overs </label><select data-overs>${overs(d?d.overs:20)}</select> `;
 if(!d)return h+(names.length<2?'<p class="muted">At least 2 approved teams are needed for a draw.</p>':'<button data-make>Make Draw</button>')+"</div>";
 h+=`<p class="small-note">${d.published?"Public":"Hidden"}</p><button data-publish>${d.published?"Hide":"Publish"}</button><button class="secondary" data-make>Draw Again</button><button class="danger" data-remove>Delete Draw</button>`;
-const rows=e.data.filter(x=>x.tournament_id===t.id),K=fb?HF:HB,R=K.resolve(d,rows);
+const rows=e.data.filter(x=>x.tournament_id===t.id),K=bm?HM:fb?HF:HB,R=K.resolve(d,rows);
 const logo=(n,size)=>{const r=b.data.filter(x=>x.tournament_id===t.id&&x.team_name===n&&notesOf(x).registration_type==="squad").pop(),u=r?imgUrl(notesOf(r).team_logo):"";return u?`<img src="${u}" alt="" style="width:${size}px;height:${size}px;object-fit:cover;border-radius:50%;vertical-align:middle;background:#fff">`:"";};
 h+=d.groups.map((g,i)=>`<h3>Group ${L[i]}</h3>`+g.map(n=>`<div style="margin:6px 0">${logo(n,34)} ${esc(n)}${d.groups.length>1?` <select data-move="${esc(n)}">${d.groups.map((_,k)=>`<option value="${k}"${k===i?" selected":""}>Group ${L[k]}</option>`).join("")}</select>`:""}</div>`).join("")).join("");
-h+="<h3>Fixtures</h3>"+d.matches.map((m,i)=>`<div data-match="${m.id}" style="border-top:1px solid #555;padding:10px 0"><b>${i+1}. ${esc(m.stage)}</b><br>${(()=>{const z=R.matches.find(y=>y.id===m.id);return `<div style="margin:8px 0">${logo(z.a,44)} <b>${esc(z.a)}</b> &nbsp;vs&nbsp; ${logo(z.b,44)} <b>${esc(z.b)}</b></div>`;})()}<select data-f="a">${opt(names,m.a)}</select> vs <select data-f="b">${opt(names,m.b)}</select><br><input type="date" data-f="date" value="${esc(m.date)}"> <input type="time" data-f="time" value="${esc(m.time)}"> <input data-f="venue" placeholder="Venue" value="${esc(m.venue)}"><br>${cr||fb?(()=>{const z=R.matches.find(y=>y.id===m.id),r=rows.find(y=>y.match_id===m.id);return `<p class="small-note">${r?(R.res[m.id]?esc(K.result(r.data).text)+(r.published?" (Public)":" (Hidden)"):"Saved result does not match these teams"):esc(z.a)+" vs "+esc(z.b)}</p><button data-result>${r?"Edit Result":"Add Result"}</button>`;})():""}<button data-msave>Save</button><button class="danger" data-mdel>Delete</button></div>`).join("");
+h+="<h3>Fixtures</h3>"+d.matches.map((m,i)=>`<div data-match="${m.id}" style="border-top:1px solid #555;padding:10px 0"><b>${i+1}. ${esc(m.stage)}</b><br>${(()=>{const z=R.matches.find(y=>y.id===m.id);return `<div style="margin:8px 0">${logo(z.a,44)} <b>${esc(z.a)}</b> &nbsp;vs&nbsp; ${logo(z.b,44)} <b>${esc(z.b)}</b></div>`;})()}<select data-f="a">${opt(names,m.a)}</select> vs <select data-f="b">${opt(names,m.b)}</select><br><input type="date" data-f="date" value="${esc(m.date)}"> <input type="time" data-f="time" value="${esc(m.time)}"> <input data-f="venue" placeholder="Venue" value="${esc(m.venue)}"><br>${cr||fb||bm?(()=>{const z=R.matches.find(y=>y.id===m.id),r=rows.find(y=>y.match_id===m.id);return `<p class="small-note">${r?(R.res[m.id]?esc(K.result(r.data).text)+(r.published?" (Public)":" (Hidden)"):"Saved result does not match these teams"):esc(z.a)+" vs "+esc(z.b)}</p><button data-result>${r?"Edit Result":"Add Result"}</button>`;})():""}<button data-msave>Save</button><button class="danger" data-mdel>Delete</button></div>`).join("");
 return h+'<button data-add>+ Add Match</button></div>';
 }).join("")||'<p class="muted">No tournaments found.</p>';
 document.querySelectorAll("[data-tour]").forEach(box=>{
-const id=box.dataset.tour,d=c.data.find(x=>x.tournament_id===id),names=teamsOf(id);
+const id=box.dataset.tour,isBad=String(a.data.find(y=>y.id===box.dataset.tour).sport).toLowerCase()==="badminton",d=c.data.find(x=>x.tournament_id===id),names=teamsOf(id);
 const rows=e.data.filter(x=>x.tournament_id===id);
 const wipe=async mid=>{
 const list=mid?rows.filter(r=>r.match_id===mid):rows;
@@ -2081,8 +2227,8 @@ const on=(sel,fn,ev="onclick")=>box.querySelectorAll(sel).forEach(x=>x[ev]=()=>f
 on("[data-make]",async()=>{
 if(d&&!confirm("Draw again? All current fixtures, dates and times will be replaced."))return;
 if(!await wipe())return;
-const groups=makeGroups(names),o=box.querySelector("[data-overs]");
-await save(db.from("tournament_draws").upsert({tournament_id:id,overs:o?Number(o.value):20,groups,matches:build(groups),published:false}));
+const groups=(isBad?HM.groups:makeGroups)(names),o=box.querySelector("[data-overs]");
+await save(db.from("tournament_draws").upsert({tournament_id:id,overs:o?Number(o.value):20,groups,matches:(isBad?HM.build:build)(groups),published:false}));
 });
 if(!d)return;
 on("[data-overs]",x=>upd(id,{overs:Number(x.value)}),"onchange");
@@ -2094,7 +2240,7 @@ const groups=d.groups.map(g=>g.filter(n=>n!==x.dataset.move));
 groups[Number(x.value)].push(x.dataset.move);
 if(groups.some(g=>g.length<2)){alert("Each group needs at least 2 teams.");await showSection();return;}
 if(!await wipe()){await showSection();return;}
-await upd(id,{groups,matches:build(groups)});
+await upd(id,{groups,matches:(isBad?HM.build:build)(groups)});
 },"onchange");
 on("[data-msave]",async x=>{
 const row=x.closest("[data-match]"),p={};
@@ -2104,9 +2250,9 @@ await upd(id,{matches:d.matches.map(m=>m.id===row.dataset.match?{...m,...p}:m)})
 });
 on("[data-mdel]",async x=>{if(confirm("Delete this match?")&&await wipe(x.closest("[data-match]").dataset.match))await upd(id,{matches:d.matches.filter(m=>m.id!==x.closest("[data-match]").dataset.match)});});
 on("[data-result]",x=>{
-const mid=x.closest("[data-match]").dataset.match,tour=a.data.find(y=>y.id===id),fb=String(tour.sport).toLowerCase()==="football",m=(fb?HF:HB).resolve(d,rows).matches.find(y=>y.id===mid);
+const mid=x.closest("[data-match]").dataset.match,tour=a.data.find(y=>y.id===id),fb=String(tour.sport).toLowerCase()==="football",m=(isBad?HM:fb?HF:HB).resolve(d,rows).matches.find(y=>y.id===mid);
 if(!names.includes(m.a)||!names.includes(m.b)){alert("Teams are not decided yet. Save the earlier results first.");return;}
-(fb?footForm:scoreForm)(tour,d,m,b.data,rows.find(r=>r.match_id===mid));
+(isBad?badForm:fb?footForm:scoreForm)(tour,d,m,b.data,rows.find(r=>r.match_id===mid));
 });
 on("[data-add]",()=>upd(id,{matches:[...d.matches,match("Extra match",names[0]||"TBA",names[1]||"TBA")]}));
 });
