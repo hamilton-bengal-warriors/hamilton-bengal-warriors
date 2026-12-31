@@ -572,6 +572,8 @@ To provide opportunities for everyone through Cricket, Football and Badminton by
 
 <!-- TOURNAMENTS -->
 
+<section id="announcements" style="display:none"><h2>ANNOUNCEMENTS</h2><div id="annList"></div></section>
+
 <section id="tournaments">
 
 <h2>UPCOMING TOURNAMENTS</h2>
@@ -1236,6 +1238,17 @@ error
 
 </script>
 
+<script>
+(async()=>{
+if(!window.supabase)return;
+const db=window.supabase.createClient("https://zcmittelzvkgheruzuoj.supabase.co","sb_publishable_1-FLXWD_2rPjuDb_b2NSrw_jmtO6f9c");
+const {data,error}=await db.from("announcements").select("title,content").eq("published",true).order("created_at",{ascending:false});
+if(error||!data.length)return;
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+document.getElementById("annList").innerHTML=data.map(r=>`<div class="card" style="margin:14px 0"><h3>${esc(r.title)}</h3><p style="white-space:pre-wrap">${esc(r.content)}</p></div>`).join("");
+document.getElementById("announcements").style.display="";
+})();
+</script>
 </body>
 
 </html>
