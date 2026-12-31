@@ -1751,17 +1751,19 @@ const {data,error}=await db.from("club_officials").select("*").order("created_at
 if(error)throw error;
 const types=["Committee","Umpire","Referee"];
 $("sectionBody").innerHTML=`<div class="content-form-box"><input type="hidden" id="offId">
+<label>Sport</label><select id="offSport"><option value="cricket">Cricket</option><option value="football">Football</option><option value="badminton">Badminton</option></select>
 <label>Type</label><select id="offType">${types.map(t=>`<option>${t}</option>`).join("")}</select>
 <label>Name</label><input id="offName" style="width:100%">
 <label>Role (e.g. President)</label><input id="offRole" style="width:100%">
 <label>Photo</label><input id="offPhoto" type="file" accept="image/jpeg,image/png,image/webp">
-<div class="modal-actions"><button id="offSave">Save</button><button class="secondary" id="offClear">Clear</button></div></div>`+(data.map(r=>`<div class="record">${imgUrl(r.photo_url)?`<img class="preview" src="${imgUrl(r.photo_url)}">`:""}<h3>${esc(r.name)}</h3><p>${esc(r.type)}${r.role?" | "+esc(r.role):""}</p><p class="small-note">${r.published?"Public":"Hidden"}</p><button data-off-pub="${esc(r.id)}">${r.published?"Hide":"Publish"}</button><button class="edit-button" data-off-edit="${esc(r.id)}">Edit</button><button class="danger" data-off-del="${esc(r.id)}">Delete</button></div>`).join("")||'<p class="muted">No officials yet.</p>');
+<div class="modal-actions"><button id="offSave">Save</button><button class="secondary" id="offClear">Clear</button></div></div>`+(data.filter(matchesSport).map(r=>`<div class="record">${imgUrl(r.photo_url)?`<img class="preview" src="${imgUrl(r.photo_url)}">`:""}<h3>${esc(r.name)}</h3><p>${esc(r.sport.toUpperCase())} | ${esc(r.type)}${r.role?" | "+esc(r.role):""}</p><p class="small-note">${r.published?"Public":"Hidden"}</p><button data-off-pub="${esc(r.id)}">${r.published?"Hide":"Publish"}</button><button class="edit-button" data-off-edit="${esc(r.id)}">Edit</button><button class="danger" data-off-del="${esc(r.id)}">Delete</button></div>`).join("")||'<p class="muted">No officials yet.</p>');
 const find=id=>data.find(r=>String(r.id)===id);
 const done=async q=>{if(q.error){alert("Failed: "+q.error.message);return;}await showSection();};
+if(selectedSport!=="all")$("offSport").value=selectedSport;
 $("offClear").onclick=()=>showSection();
 $("offSave").onclick=async()=>{
 const b=$("offSave"),id=$("offId").value;
-const p={type:$("offType").value,name:$("offName").value.trim(),role:$("offRole").value.trim()};
+const p={sport:$("offSport").value,type:$("offType").value,name:$("offName").value.trim(),role:$("offRole").value.trim()};
 if(!p.name){alert("Enter a name.");return;}
 b.disabled=true;
 try{
@@ -1775,7 +1777,7 @@ document.querySelectorAll("[data-off-pub]").forEach(x=>x.onclick=async()=>done(a
 document.querySelectorAll("[data-off-del]").forEach(x=>x.onclick=async()=>{if(confirm("Delete this person?"))await done(await db.from("club_officials").delete().eq("id",x.dataset.offDel));});
 document.querySelectorAll("[data-off-edit]").forEach(x=>x.onclick=()=>{
 const r=find(x.dataset.offEdit);
-$("offId").value=r.id;$("offType").value=r.type;$("offName").value=r.name;$("offRole").value=r.role||"";
+$("offId").value=r.id;$("offSport").value=r.sport;$("offType").value=r.type;$("offName").value=r.name;$("offRole").value=r.role||"";
 $("offName").scrollIntoView({behavior:"smooth"});
 });
 return;
