@@ -190,8 +190,6 @@ nav{grid-template-columns:repeat(2,1fr)}
 
 <button data-table="rules">Rules</button>
 
-<button data-table="gallery">Gallery</button>
-
 <button data-table="officials">Officials</button>
 
 <button data-table="payments">Payments</button>
@@ -1689,6 +1687,33 @@ if(!confirm("Delete these rules?"))return;
 const {error}=await db.from("tournament_rules").delete().eq("id",x.dataset.ruleDel);
 if(error){alert(error.message);return;}
 await showSection();
+});
+return;
+}
+
+if(active==="announcements"){
+const {data,error}=await db.from("announcements").select("*").order("created_at",{ascending:false});
+if(error)throw error;
+$("sectionBody").innerHTML=`<div class="content-form-box"><input type="hidden" id="annId">
+<label>Title</label><input id="annTitle" style="width:100%">
+<label>Announcement</label><textarea id="annBody" style="width:100%;min-height:130px"></textarea>
+<div class="modal-actions"><button id="annSave">Save</button><button class="secondary" id="annClear">Clear</button></div></div>`+(data.map(r=>`<div class="record"><b>${esc(r.title)}</b><p style="white-space:pre-wrap">${esc(r.content)}</p><p class="small-note">${r.published?"Public":"Hidden"}</p><button data-ann-pub="${esc(r.id)}">${r.published?"Hide":"Publish"}</button><button class="edit-button" data-ann-edit="${esc(r.id)}">Edit</button><button class="danger" data-ann-del="${esc(r.id)}">Delete</button></div>`).join("")||'<p class="muted">No announcements yet.</p>');
+const find=id=>data.find(r=>String(r.id)===id);
+const done=async q=>{if(q.error){alert("Failed: "+q.error.message);return;}await showSection();};
+$("annClear").onclick=()=>showSection();
+$("annSave").onclick=async()=>{
+const id=$("annId").value,p={title:$("annTitle").value.trim(),content:$("annBody").value.trim()};
+if(!p.title||!p.content){alert("Write a title and announcement.");return;}
+$("annSave").disabled=true;
+await done(id?await db.from("announcements").update(p).eq("id",id):await db.from("announcements").insert(p));
+if($("annSave"))$("annSave").disabled=false;
+};
+document.querySelectorAll("[data-ann-pub]").forEach(x=>x.onclick=async()=>done(await db.from("announcements").update({published:!find(x.dataset.annPub).published}).eq("id",x.dataset.annPub)));
+document.querySelectorAll("[data-ann-del]").forEach(x=>x.onclick=async()=>{if(confirm("Delete this announcement?"))await done(await db.from("announcements").delete().eq("id",x.dataset.annDel));});
+document.querySelectorAll("[data-ann-edit]").forEach(x=>x.onclick=()=>{
+const r=find(x.dataset.annEdit);
+$("annId").value=r.id;$("annTitle").value=r.title;$("annBody").value=r.content;
+$("annTitle").scrollIntoView({behavior:"smooth"});
 });
 return;
 }
