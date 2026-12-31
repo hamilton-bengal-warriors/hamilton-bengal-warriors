@@ -242,13 +242,11 @@ nav{grid-template-columns:repeat(2,1fr)}
 
 <input id="tVenue" type="text">
 
-<label>Start Date</label>
+<label>Date</label>
 
 <input id="tStart" type="date">
 
-<label>End Date</label>
-
-<input id="tEnd" type="date">
+<input id="tEnd" type="hidden">
 
 <label>Entry Fee</label>
 
@@ -488,7 +486,7 @@ $("tVenue").value=r?.venue||"";
 
 $("tStart").value=r?.start_date||"";
 
-$("tEnd").value=r?.end_date||"";
+
 
 $("tFee").value=r?.entry_fee??0;
 
@@ -518,7 +516,7 @@ sport:$("tSport").value,name:$("tName").value.trim(),
 
 venue:$("tVenue").value.trim()||null,
 
-start_date:$("tStart").value||null,end_date:$("tEnd").value||null,
+start_date:$("tStart").value||null,end_date:null,
 
 entry_fee:Number($("tFee").value||0),status:$("tStatus").value,
 
@@ -1718,6 +1716,36 @@ $("annTitle").scrollIntoView({behavior:"smooth"});
 return;
 }
 
+if(active==="payments"){
+const [a,b,c]=await Promise.all([db.from("tournaments").select("*").order("start_date"),db.from("registrations").select("*").eq("status","approved"),db.from("tournament_payments").select("*")]);
+for(const q of [a,b,c])if(q.error)throw q.error;
+const teams=b.data.filter(r=>notesOf(r).registration_type==="other");
+const paid=id=>c.data.find(p=>p.registration_id===id);
+$("sectionBody").innerHTML=filter(a.data).map(t=>{
+const list=teams.filter(r=>r.tournament_id===t.id);
+const total=list.reduce((n,r)=>n+Number(paid(r.id)?.amount||0),0);
+return `<div class="record"><h3>${esc(t.name)}</h3><p>Entry Fee: $${esc(t.entry_fee??0)} | Collected: $${total.toFixed(2)}</p>${list.map(r=>{const p=paid(r.id);return `<div style="border-top:1px solid #555;padding:8px 0"><b>${esc(r.team_name)}</b> — ${p?`Paid $${esc(p.amount)} (${esc(p.paid_on)}) <button class="secondary" data-unpay="${esc(r.id)}">Mark Pending</button>`:`Pending <button data-pay="${esc(r.id)}">Mark Paid</button>`}</div>`;}).join("")||'<p class="muted">No approved teams.</p>'}</div>`;
+}).join("")||'<p class="muted">No tournaments found.</p>';
+document.querySelectorAll("[data-pay]").forEach(x=>x.onclick=async()=>{
+const r=teams.find(y=>y.id===x.dataset.pay),t=a.data.find(y=>y.id===r.tournament_id);
+const v=prompt("Amount paid by "+r.team_name+":",t.entry_fee??0);
+if(v===null)return;
+const amount=Number(v);
+if(!v.trim()||!(amount>=0)){alert("Enter a valid amount.");return;}
+x.disabled=true;
+const {error}=await db.from("tournament_payments").insert({registration_id:r.id,amount});
+if(error)alert("Failed: "+error.message);
+await showSection();
+});
+document.querySelectorAll("[data-unpay]").forEach(x=>x.onclick=async()=>{
+if(!confirm("Remove this payment and mark as Pending?"))return;
+const {error}=await db.from("tournament_payments").delete().eq("registration_id",x.dataset.unpay);
+if(error)alert("Failed: "+error.message);
+await showSection();
+});
+return;
+}
+
 rows=await records(active);
 
 if(active==="tournaments"){
@@ -1738,7 +1766,7 @@ $("sectionBody").innerHTML=
 
 <p><b>Venue:</b> ${esc(r.venue||"—")}</p>
 
-<p><b>Dates:</b> ${esc(r.start_date||"—")} to ${esc(r.end_date||"—")}</p>
+<p><b>Date:</b> ${esc(r.start_date||"—")}</p>
 
 <p><b>Entry Fee:</b> ${esc(r.entry_fee??0)}</p>
 
