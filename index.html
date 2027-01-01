@@ -360,6 +360,10 @@ nav a{font-size:12px}
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="app-icon-192.png">
+<meta name="theme-color" content="#06301f">
+<meta name="apple-mobile-web-app-title" content="HBW">
 </head>
 
 <body>
@@ -1258,6 +1262,23 @@ if(error||!data.length)return;
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
 const card=document.querySelector("#tournaments .card");
 card.outerHTML=data.map(t=>`<div class="card" style="margin:14px 0"><h3>🏆 ${esc(t.name)}</h3><p>${esc(String(t.sport||"").toUpperCase())}</p>${t.venue?`<p>📍 ${esc(t.venue)}</p>`:""}${t.start_date?`<p>📅 ${esc(t.start_date)}${t.end_date?" to "+esc(t.end_date):""}</p>`:""}<p>Entry Fee: $${esc(t.entry_fee??0)}</p>${t.description?`<p style="white-space:pre-wrap">${esc(t.description)}</p>`:""}<p><a href="registration.html" style="color:#f5c542;font-weight:bold">Register Now →</a></p></div>`).join("");
+})();
+</script>
+<button type="button" id="installApp" hidden style="position:fixed;right:14px;bottom:14px;z-index:9999;width:auto;margin:0;padding:12px 18px;border:2px solid #f5c542;border-radius:30px;background:#06301f;color:#fff;font-weight:bold;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.5)">📲 Install App</button>
+<script>
+(()=>{
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+const btn=document.getElementById("installApp");
+if(matchMedia("(display-mode: standalone)").matches||navigator.standalone)return;
+const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
+let ask=null;
+addEventListener("beforeinstallprompt",e=>{e.preventDefault();ask=e;btn.hidden=false;});
+addEventListener("appinstalled",()=>btn.hidden=true);
+if(ios)btn.hidden=false;
+btn.onclick=async()=>{
+if(ask){ask.prompt();await ask.userChoice;ask=null;btn.hidden=true;}
+else alert("iPhone: open this site in Safari, tap the Share button, then choose Add to Home Screen.");
+};
 })();
 </script>
 </body>
