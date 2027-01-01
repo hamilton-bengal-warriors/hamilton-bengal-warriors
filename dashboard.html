@@ -199,6 +199,8 @@ nav{grid-template-columns:repeat(2,1fr)}
 
 <button data-table="sitecontent">Website Content</button>
 
+<button data-table="scorers">Scorers (Score App)</button>
+
 </nav>
 
 <section class="panel">
@@ -359,7 +361,9 @@ payments:"Payment Management",
 
 announcements:"Announcements",
 
-sitecontent:"Website Content Management"
+sitecontent:"Website Content Management",
+
+scorers:"Scorers (Score App)"
 
 };
 
@@ -1403,6 +1407,27 @@ renderContentList();
 
 /* Main Sections */
 
+async function showScorers(){
+const {data,error}=await db.from("score_scorers").select("*").order("created_at");
+if(error){$("sectionBody").textContent="Please run score.sql in Supabase first. ("+error.message+")";return;}
+const link=new URL("score.html",location.href).href;
+$("sectionBody").innerHTML=`<p class="muted">Score app link: <a style="color:#f5c542" href="${esc(link)}">${esc(link)}</a><br>Scorers can only enter and save scores. You publish, edit or delete them in Fixtures &amp; Results.</p>
+<div class="record"><h3>Add a scorer</h3><p class="small-note">First make the login in Supabase: Authentication &gt; Users &gt; Add user. Then add the same email here.</p><label>Name</label><input id="scName"><label>Email</label><input id="scEmail" type="email"><p><button id="scAdd">Add Scorer</button></p></div>`+
+(data.map((s,i)=>`<div class="record" data-sc="${i}"><h3>${esc(s.name||s.email)}</h3><p>${esc(s.email)}: ${s.active?"🟢 Can enter scores":"⚪ Turned off"}</p><input data-name value="${esc(s.name)}"> <button data-save>Save Name</button> <button data-toggle>${s.active?"Turn Off":"Turn On"}</button> <button class="danger" data-del>Delete</button></div>`).join("")||'<p class="muted">No scorers yet.</p>');
+const done=async q=>{if(q.error){alert("Failed: "+q.error.message);return;}await showScorers();};
+$("scAdd").onclick=async()=>{
+const email=$("scEmail").value.trim().toLowerCase();
+if(!/^[^@ ]+@[^@ ]+\.[^@ ]+$/.test(email)){alert("Enter a valid email.");return;}
+await done(await db.from("score_scorers").insert({email,name:$("scName").value.trim()}));
+};
+document.querySelectorAll("[data-sc]").forEach(box=>{
+const s=data[box.dataset.sc];
+box.querySelector("[data-save]").onclick=async()=>done(await db.from("score_scorers").update({name:box.querySelector("[data-name]").value.trim()}).eq("email",s.email));
+box.querySelector("[data-toggle]").onclick=async()=>done(await db.from("score_scorers").update({active:!s.active}).eq("email",s.email));
+box.querySelector("[data-del]").onclick=async()=>{if(confirm("Delete scorer "+s.email+"?"))await done(await db.from("score_scorers").delete().eq("email",s.email));};
+});
+}
+
 async function showSection(){
 
 if(active==="overview"){overview();return;}
@@ -1414,6 +1439,8 @@ $("sectionBody").textContent="Loading...";
 try{
 
 let rows;
+
+if(active==="scorers"){await showScorers();return;}
 
 if(active==="sitecontent"){
 
