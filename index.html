@@ -522,6 +522,11 @@ To provide opportunities for everyone through Cricket, Football and Badminton by
 
 </div>
 
+<div id="developer" hidden>
+<h2 style="margin-top:45px;">WEBSITE DEVELOPER</h2>
+<div id="developerGrid" class="profile-grid"></div>
+</div>
+
 </section>
 
 <!-- SPORTS -->
@@ -660,9 +665,15 @@ Ready to represent your team? Register for Cricket, Football or Badminton. Choos
 
 <p id="contactDescription">
 
-For team registration, tournaments and enquiries, contact Hamilton Bengal Warriors.
+Have a question, or want to register a team, join us as a player or become a sponsor? We would love to hear from you. Send us an email or follow our Facebook page for the latest tournament news, fixtures and results. Everyone is welcome!
 
 </p>
+
+<div id="contactLinks">
+<a style="display:inline-block;margin:6px;padding:12px 14px;font-size:13px;border-radius:30px;color:#fff;text-decoration:none;font-weight:bold;word-break:break-all;background:#303039" href="mailto:hamiltonbengalwarriors2018@gmail.com">✉️ hamiltonbengalwarriors2018@gmail.com</a>
+<a style="display:inline-block;margin:6px;padding:12px 14px;font-size:13px;border-radius:30px;color:#fff;text-decoration:none;font-weight:bold;word-break:break-all;background:#303039" href="mailto:hamiltonbw2018@gmail.com">✉️ hamiltonbw2018@gmail.com</a>
+<a style="display:inline-block;margin:6px;padding:12px 14px;font-size:13px;border-radius:30px;color:#fff;text-decoration:none;font-weight:bold;word-break:break-all;background:#1877f2" href="https://www.facebook.com/share/1Kkk5t4zHT/" target="_blank" rel="noopener">Facebook Page</a>
+</div>
 
 </section>
 
@@ -712,7 +723,8 @@ CRICKET • FOOTBALL • BADMINTON<br>
 
 UNITED BY SPORT<br>
 
-©️ 2026 Hamilton Bengal Warriors. All Rights Reserved.
+©️ 2026 Hamilton Bengal Warriors. All Rights Reserved.<br>
+<a href="#developer" style="color:#f5c542;text-decoration:none">Website &amp; App by Babu Kamrul Islam</a>
 
 </footer>
 
@@ -946,6 +958,20 @@ grid.innerHTML=cofounders.map(profileCard).join("");
 
 }
 
+/* WEBSITE DEVELOPER */
+
+const developers=bySection("developer");
+
+if(developers.length){
+
+document.getElementById("developerGrid").innerHTML=developers.map(profileCard).join("");
+
+document.getElementById("developer").hidden=false;
+
+if(location.hash==="#developer")document.getElementById("developer").scrollIntoView();
+
+}
+
 /* VISION */
 
 const visions=bySection("vision");
@@ -1159,6 +1185,22 @@ if(contacts.length){
 setText("contactTitle",contacts[0].title);
 
 setText("contactDescription",contacts[0].content?.body);
+
+const c=contacts[0].content||{};
+
+if(["email1","email2","facebook"].some(k=>k in c)){
+
+const style="display:inline-block;margin:6px;padding:12px 14px;font-size:13px;border-radius:30px;color:#fff;text-decoration:none;font-weight:bold;word-break:break-all;background:";
+
+const fb=safeImage(c.facebook);
+
+document.getElementById("contactLinks").innerHTML=[c.email1,c.email2].map(text).filter(Boolean)
+
+.map(m=>`<a style="${style}#303039" href="mailto:${esc(m)}">✉️ ${esc(m)}</a>`).join("")
+
++(fb?`<a style="${style}#1877f2" href="${esc(fb)}" target="_blank" rel="noopener">Facebook Page</a>`:"");
+
+}
 
 }
 

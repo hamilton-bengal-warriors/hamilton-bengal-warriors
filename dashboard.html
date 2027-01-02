@@ -805,7 +805,7 @@ about:"About Us",journey:"Our Journey",founder:"Founders",
 
 co_founder:"Co-Founders",mission:"Our Mission",vision:"Our Vision",
 
-gallery:"Photo Gallery",contact:"Contact Us",sponsors:"Our Sponsors"
+gallery:"Photo Gallery",contact:"Contact Us",sponsors:"Our Sponsors",developer:"Website Developer"
 
 };
 
@@ -881,7 +881,7 @@ const photo=r.image_url?`<img class="content-image" src="${imgUrl(r.image_url)}"
 
 let html="";
 
-if(section==="founder"||section==="co_founder"){
+if(section==="founder"||section==="co_founder"||section==="developer"){
 
 html=`
 
@@ -928,6 +928,22 @@ html=`
 <label>Logo Upload</label>${photo}
 
 <input id="contentImageFile" type="file" accept="image/jpeg,image/png,image/webp">`;
+
+}else if(section==="contact"){
+
+const v=(k,d)=>esc(r.content?.[k]??d);
+
+html=`
+
+<label>Title</label><input id="contentTitle" type="text" style="width:100%" value="${esc(r.title||"CONTACT US")}">
+
+<label>Description</label><textarea id="contentBody" style="width:100%;min-height:130px">${esc(r.content?.body??"Have a question, or want to register a team, join us as a player or become a sponsor? We would love to hear from you. Send us an email or follow our Facebook page for the latest tournament news, fixtures and results. Everyone is welcome!")}</textarea>
+
+<label>Email 1</label><input id="contentEmail1" type="email" style="width:100%" value="${v("email1","hamiltonbengalwarriors2018@gmail.com")}">
+
+<label>Email 2</label><input id="contentEmail2" type="email" style="width:100%" value="${v("email2","hamiltonbw2018@gmail.com")}">
+
+<label>Facebook Page Link</label><input id="contentFacebook" type="url" style="width:100%" value="${v("facebook","https://www.facebook.com/share/1Kkk5t4zHT/")}">`;
 
 }else{
 
@@ -1369,11 +1385,11 @@ let imageUrl=old?.image_url||null;
 
 if(files.length)imageUrl=await upload(files[0],"site-content");
 
-if(["founder","co_founder","sponsors"].includes(section)&&!imageUrl)throw Error("Please upload an image.");
+if(["founder","co_founder","sponsors","developer"].includes(section)&&!imageUrl)throw Error("Please upload an image.");
 
 const payload={
 
-section,title,content:{body,designation},image_url:imageUrl,link_url:null,
+section,title,content:section==="contact"?{body,email1:$("contentEmail1").value.trim(),email2:$("contentEmail2").value.trim(),facebook:$("contentFacebook").value.trim()}:{body,designation},image_url:imageUrl,link_url:null,
 
 sort_order:Number(el("contentOrder").value||0),
 
